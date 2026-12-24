@@ -1,0 +1,49 @@
+# 🐦 Vogel Escape
+
+Een spel van **Lucas** (idee en gameplay) en **Kees** (techniek). Je bent een mus die iets lekkers rook,
+naar binnen vloog en nu vastzit. Verzamel zaadjes, koop kamers en ontsnap door de grote deur!
+
+Dit is **versie 1**: één soort huis met vijf kamers, de mus en de kat. Het hele plan staat in
+[GAME_DESIGN.md](GAME_DESIGN.md).
+
+## Spelen
+
+```sh
+npm install
+npm run dev
+```
+
+| Toets                  | Wat het doet                                          |
+| ---------------------- | ----------------------------------------------------- |
+| Pijltjes of WASD       | vliegen; ⬇ als je op een plank zit: erdoorheen zakken |
+| Spatie                 | turbo-flap (kost extra energie)                       |
+| E of Enter, vasthouden | zaadjes in het bakje leggen                           |
+| P of Escape            | pauze                                                 |
+
+Op een tablet of telefoon verschijnen een joystick en knoppen.
+
+## Ontwikkelen
+
+```sh
+npm test            # spelregels (Vitest)
+npm run test:e2e    # het echte spel in een browser (Playwright)
+npm run lint
+npm run build
+```
+
+De eerste keer heeft `test:e2e` een browser nodig: `npx playwright install chromium`.
+
+- `src/core`: alle spelregels, zonder Phaser. De getallen om mee te spelen staan in `balance.ts`.
+- `src/game`: Phaser-laag voor tekenen, besturing, botsingen en geluid.
+- `src/ui`: levens, energie en menu's in gewone HTML.
+
+Met `?debug&seed=7` in het adres krijg je bij een nieuw spel altijd hetzelfde huis.
+
+## Online zetten
+
+De workflow test en bouwt bij elke push, en zet `main` op GitHub Pages. Zet daarvoor in de repository
+onder **Settings → Pages** de bron op **GitHub Actions**.
+
+## Plaatjes en geluid
+
+Zie [CREDITS.md](CREDITS.md).

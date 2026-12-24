@@ -1,0 +1,589 @@
+import Phaser from 'phaser';
+import { SUPERPOWER_SECONDS } from '../core/balance';
+import { perchOf } from '../core/furniture';
+import { contains, overlaps, type Rect } from '../core/geometry';
+import {
+  CELL_H,
+  CELL_W,
+  COLUMNS,
+  floorY,
+  generateHouse,
+  hatchInFloor,
+  ROWS,
+  type Door,
+  type House,
+  type Room,
+  type SurpriseKind,
+} from '../core/house';
+import { HouseRun } from '../core/houseRun';
+import type { SaveGame } from '../core/saveGame';
+import { Vitals, type Activity } from '../core/vitals';
+import { wallSegments } from '../core/walls';
+import { FONT } from './assets';
+import type { GameAudio } from './audio';
+import type { Controls } from './controls';
+import { DEPTH, drawDarkness, drawOutside, drawRooms, drawShutter, drawSlot } from './drawHouse';
+import { RoomCat } from './RoomCat';
+import { SeedRain } from './SeedRain';
+
+const BIRD_SCALE = 0.45;
+const FLY_SPEED = 280;
+const TIRED_SPEED = 170;
+const SINK_SPEED = 45;
+const TURBO_SPEED = 680;
+const TURBO_SECONDS = 0.22;
+const TURBO_COOLDOWN = 0.45;
+const DROP_SECONDS = 0.25;
+const PERCH = 'perch';
+const DEPOSIT_INTERVAL = 0.11;
+const PICKUP_DISTANCE = 36;
+
+export interface HudState {
+  energy: number;
+  lives: number;
+  seeds: number;
+  tired: boolean;
+  superpower: number;
+  secondsUntilLifeLost: number | null;
+  canDeposit: boolean;
+}
+
+export interface HouseSceneData {
+  save: SaveGame;
+  audio: GameAudio;
+  controls: Controls;
+  onHud(state: HudState): void;
+  onMessage(text: string): void;
+  onDead(): void;
+  onEscaped(seeds: number): void;
+}
+
+interface Pickup {
+  image: Phaser.GameObjects.Image;
+  roomId: number;
+  take(): boolean;
+}
+
+export class HouseScene extends Phaser.Scene {
+  run!: HouseRun;
+  vitals!: Vitals;
+  bird!: Phaser.Physics.Arcade.Sprite;
+  private ctx!: HouseSceneData;
+  private house!: House;
+  private currentRoom!: Room;
+  private solids!: Phaser.Physics.Arcade.StaticGroup;
+  private cats: RoomCat[] = [];
+  private pickups: Pickup[] = [];
+  private beds: Rect[] = [];
+  private counters = new Map<string, Phaser.GameObjects.Text>();
+  private shutters = new Map<string, Phaser.GameObjects.Graphics>();
+  private shutterBodies = new Map<string, Phaser.GameObjects.GameObject>();
+  private darkness = new Map<number, Phaser.GameObjects.Container>();
+  private rain?: SeedRain;
+  private sleepText!: Phaser.GameObjects.Text;
+  private state: 'playing' | 'ended' = 'playing';
+  private lastFlap = 0;
+  private groundedTime = 0;
+  private turboTime = 0;
+  private turboCooldown = 0;
+  private depositWait = 0;
+  private dropTime = 0;
+  private wasPressingDown = false;
+  private messageWait = 0;
+  private wasTired = false;
+  private surpriseSeen = false;
+
+  constructor() {
+    super('house');
+  }
+
+  init(data: HouseSceneData): void {
+    this.ctx = data;
+    this.cats = [];
+    this.pickups = [];
+    this.beds = [];
+    this.counters.clear();
+    this.shutters.clear();
+    this.shutterBodies.clear();
+    this.darkness.clear();
+    this.rain = undefined;
+    this.state = 'playing';
+    this.groundedTime = this.turboTime = this.turboCooldown = 0;
+    this.depositWait = this.messageWait = this.dropTime = 0;
+    this.wasPressingDown = false;
+    this.wasTired = this.surpriseSeen = false;
+  }
+
+  create(): void {
+    const { save, audio } = this.ctx;
+    this.house = generateHouse(save.level, save.seed);
+    this.run = new HouseRun(this.house, save.savings);
+    this.vitals = new Vitals();
+    this.currentRoom = this.house.rooms[0]!;
+
+    drawOutside(this, this.house);
+    drawRooms(this, this.house);
+    this.buildSolids();
+    this.buildDoors();
+    for (const room of this.house.rooms) {
+      if (room.cat) this.cats.push(new RoomCat(this, room, room.cat, audio));
+      for (const seed of room.seeds) {
+        this.addSeed(this.add.image(seed.x, seed.y, 'seed'), room.id, seed.id);
+      }
+      this.placeSurprise(room);
+      if (room.id !== 0) this.darkness.set(room.id, drawDarkness(this, room));
+    }
+    this.createBird();
+    this.setUpCamera();
+  }
+
+  override update(_time: number, delta: number): void {
+    const dt = Math.min(delta, 50) / 1000;
+    const { audio } = this.ctx;
+    if (this.state === 'ended') {
+      audio.update(dt, false, false);
+      return;
+    }
+    this.messageWait -= dt;
+    const activity = this.moveBird(dt);
+    this.trackRoom();
+    this.updateVitals(dt, activity);
+    this.updateCats(dt);
+    this.rain?.update(dt, this.bird);
+    this.collectPickups();
+    const door = activity === 'fly' ? undefined : this.doorAtBird();
+    this.updateDeposit(dt, door);
+    this.updateLooks(activity);
+    this.sendHud(door !== undefined);
+    audio.update(dt, this.inDanger(), activity === 'bed');
+
+    if (this.vitals.dead) this.die();
+    else this.checkEscape();
+  }
+
+  // --- Building the house ---
+
+  private addSolid(rect: Rect, oneWay = false): Phaser.GameObjects.Zone {
+    const zone = this.add.zone(rect.x + rect.w / 2, rect.y + rect.h / 2, rect.w, rect.h);
+    this.solids.add(zone);
+    if (oneWay) {
+      const { checkCollision } = zone.body as unknown as Phaser.Physics.Arcade.StaticBody;
+      checkCollision.down = checkCollision.left = checkCollision.right = false;
+      zone.setName(PERCH);
+    }
+    return zone;
+  }
+
+  private buildSolids(): void {
+    this.solids = this.physics.add.staticGroup();
+    for (const wall of wallSegments(this.house)) this.addSolid(wall);
+    for (const room of this.house.rooms) {
+      for (const item of room.furniture) {
+        const perch = perchOf(item);
+        if (!perch) continue;
+        this.addSolid({ ...perch, h: 8 }, true);
+        if (item.kind === 'bed') this.beds.push({ ...perch, y: perch.y - 12, h: 24 });
+      }
+    }
+  }
+
+  private buildDoors(): void {
+    for (const door of this.house.doors) {
+      this.addSolid({ ...door.ledge, h: 8 }, true);
+      this.counters.set(door.id, drawSlot(this, this.house, door));
+      if (door.to === null) {
+        const { x, y, w, h } = door.opening;
+        this.add.image(x, y, 'exit').setOrigin(0).setDisplaySize(w, h).setDepth(DEPTH.furniture);
+      } else {
+        this.shutters.set(door.id, drawShutter(this, door.opening));
+        this.shutterBodies.set(door.id, this.addSolid(door.opening));
+      }
+    }
+  }
+
+  private placeSurprise(room: Room): void {
+    if (!room.surprise) return;
+    const { kind, item, bonusSeeds } = room.surprise;
+    for (const seed of bonusSeeds) {
+      this.addSeed(this.add.image(seed.x, seed.y, 'seed'), room.id, seed.id);
+    }
+    if (kind !== 'life' && kind !== 'superpower') return;
+
+    const image = this.add.image(item.x, item.y, kind === 'life' ? 'heart' : 'bolt');
+    image.setDepth(DEPTH.seed);
+    this.tweens.add({ targets: image, y: item.y - 14, yoyo: true, repeat: -1, duration: 700 });
+    this.pickups.push({
+      image,
+      roomId: room.id,
+      take: () => (kind === 'life' ? this.takeLife() : this.takeSuperpower()),
+    });
+  }
+
+  private takeLife(): boolean {
+    if (!this.vitals.addLife()) {
+      this.say('Je hebt al 3 levens. Dit hartje blijft hier op je wachten!');
+      return false;
+    }
+    this.ctx.audio.play('bonus');
+    return true;
+  }
+
+  private takeSuperpower(): boolean {
+    this.vitals.startSuperpower();
+    this.ctx.audio.play('bonus');
+    this.say(`Superkracht! ${SUPERPOWER_SECONDS} seconden niet moe!`, true);
+    return true;
+  }
+
+  private addSeed(image: Phaser.GameObjects.Image, roomId: number, id: string): void {
+    image.setDisplaySize(22, 26).setDepth(DEPTH.seed);
+    this.pickups.push({
+      image,
+      roomId,
+      take: () => {
+        this.ctx.audio.play('pickup', 0.4, 0.95 + Math.random() * 0.2);
+        return this.run.collect(id);
+      },
+    });
+  }
+
+  private createBird(): void {
+    const { x, y } = this.house.spawn;
+    this.bird = this.physics.add.sprite(x, y, 'bird-mid').setScale(BIRD_SCALE).setDepth(DEPTH.bird);
+    this.bird.setBodySize(70, 60, false).setOffset(29, 46);
+    this.physics.add.collider(this.bird, this.solids, undefined, (_bird, solid) => {
+      const isPerch = (solid as Phaser.GameObjects.Zone).name === PERCH;
+      return !isPerch || this.dropTime <= 0;
+    });
+    this.sleepText = this.add
+      .text(0, 0, 'z z Z', { fontFamily: FONT, fontSize: 26, color: '#4a4f9c' })
+      .setResolution(2)
+      .setDepth(DEPTH.text)
+      .setVisible(false);
+  }
+
+  private setUpCamera(): void {
+    const camera = this.cameras.main;
+    camera.setBackgroundColor('#a9dcf5');
+    // Touch buttons cover the bottom of the screen, so leave room below the house there.
+    const ground = this.ctx.controls.touch ? 230 : 90;
+    camera.setBounds(-700, -420, COLUMNS * CELL_W + 1400, ROWS * CELL_H + 420 + ground);
+    camera.startFollow(this.bird, false, 0.09, 0.09);
+    const fit = () => {
+      const { width, height } = this.scale;
+      camera.setZoom(Math.min(height / 620, width / 760));
+    };
+    fit();
+    camera.centerOn(this.bird.x, this.bird.y);
+    this.scale.on('resize', fit);
+    this.events.once('shutdown', () => this.scale.off('resize', fit));
+    camera.fadeIn(350, 20, 18, 40);
+  }
+
+  // --- Every frame ---
+
+  private moveBird(dt: number): Activity {
+    const { controls, audio } = this.ctx;
+    const body = this.bird.body as Phaser.Physics.Arcade.Body;
+    const { x, y } = controls.direction;
+
+    this.turboCooldown -= dt;
+    this.turboTime -= dt;
+    if (controls.takeTurbo() && this.turboCooldown <= 0) this.startTurbo(x, y);
+
+    const onGround = body.blocked.down || body.touching.down;
+    // Pressing down again while sitting drops the bird through a shelf.
+    this.dropTime -= dt;
+    if (onGround && y > 0.5 && !this.wasPressingDown) this.dropTime = DROP_SECONDS;
+    this.wasPressingDown = y > 0.5;
+    this.groundedTime = onGround ? 0.12 : this.groundedTime - dt;
+    if (this.turboTime <= 0) {
+      const speed = this.vitals.exhausted && this.vitals.superpower <= 0 ? TIRED_SPEED : FLY_SPEED;
+      const blend = 1 - Math.exp(-9 * dt);
+      const targetY = y === 0 ? SINK_SPEED : y * speed;
+      body.velocity.x += (x * speed - body.velocity.x) * blend;
+      body.velocity.y += (targetY - body.velocity.y) * blend;
+      // Keep pressing gently on the perch, otherwise contact is lost now and then.
+      if (onGround && y >= 0) body.velocity.y = Math.max(body.velocity.y, SINK_SPEED);
+    }
+    if (x !== 0) this.bird.setFlipX(x < 0);
+
+    const sitting = this.groundedTime > 0 && this.turboTime <= 0 && x === 0 && y >= 0;
+    if (!sitting) {
+      this.flapSound(audio, body);
+      return 'fly';
+    }
+    const feet = { x: this.bird.x, y: body.bottom };
+    return this.beds.some((bed) => contains(bed, feet)) ? 'bed' : 'perch';
+  }
+
+  private flapSound(audio: GameAudio, body: Phaser.Physics.Arcade.Body): void {
+    if (body.velocity.length() < 90 || this.time.now - this.lastFlap < 330) return;
+    this.lastFlap = this.time.now;
+    audio.play('flap', 0.3, 0.9 + Math.random() * 0.2);
+  }
+
+  private startTurbo(x: number, y: number): void {
+    if (!this.vitals.turbo()) {
+      this.ctx.audio.play('refuse', 0.4);
+      this.say(`${this.name} is te moe voor een turbo-flap!`);
+      return;
+    }
+    this.turboTime = TURBO_SECONDS;
+    this.turboCooldown = TURBO_COOLDOWN;
+    const still = x === 0 && y === 0;
+    const angle = still ? (this.bird.flipX ? Math.PI : 0) : Math.atan2(y, x);
+    this.bird.setVelocity(Math.cos(angle) * TURBO_SPEED, Math.sin(angle) * TURBO_SPEED);
+    this.ctx.audio.play('flap', 0.9, 0.7);
+    for (let i = 0; i < 4; i++) this.leaveTrail(i * 50);
+  }
+
+  private leaveTrail(delay: number): void {
+    this.time.delayedCall(delay, () => {
+      const ghost = this.add.image(this.bird.x, this.bird.y, 'bird-mid').setScale(BIRD_SCALE);
+      ghost.setFlipX(this.bird.flipX).setAlpha(0.35).setDepth(DEPTH.cat);
+      this.tweens.add({
+        targets: ghost,
+        alpha: 0,
+        duration: 260,
+        onComplete: () => ghost.destroy(),
+      });
+    });
+  }
+
+  private trackRoom(): void {
+    const room = this.house.rooms.find((r) => contains(r.rect, this.bird));
+    if (!room || room === this.currentRoom) return;
+    this.currentRoom = room;
+    if (room.surprise && !this.surpriseSeen) {
+      this.surpriseSeen = true;
+      this.revealSurprise(room, room.surprise.kind);
+    }
+  }
+
+  private revealSurprise(room: Room, kind: SurpriseKind): void {
+    const texts: Record<SurpriseKind, string> = {
+      treasure: 'Verrassing: een schat vol zaadjes!',
+      life: 'Verrassing: een extra leven!',
+      superpower: 'Verrassing: een superkracht!',
+      bed: 'Verrassing: een lekker bed!',
+      seedRain: 'Zaadjesregen! Ontwijk ze en raap ze daarna op!',
+      trap: 'Een valstrik! Pas op voor de kat!',
+    };
+    this.say(texts[kind], true);
+    this.ctx.audio.play(kind === 'trap' ? 'refuse' : 'bonus');
+    if (kind !== 'seedRain') return;
+    let landed = 0;
+    const hole = hatchInFloor(room, this.house.doors);
+    this.rain = new SeedRain(
+      this,
+      room,
+      hole,
+      () => {
+        this.vitals.hitByFlyingSeed();
+        this.ctx.audio.play('hurt', 0.5, 1.4);
+        this.cameras.main.shake(90, 0.003);
+      },
+      (image) => this.addSeed(image, room.id, `rain-${landed++}`),
+    );
+  }
+
+  private updateVitals(dt: number, activity: Activity): void {
+    if (this.vitals.update(dt, activity) > 0) {
+      this.ctx.audio.play('hurt');
+      this.cameras.main.flash(250, 255, 90, 90);
+    }
+    if (this.vitals.tired && !this.wasTired) {
+      this.ctx.audio.play('tired', 0.5, 0.7);
+      this.say(`${this.name} is moe! Zoek een plek om te zitten.`, true);
+    }
+    this.wasTired = this.vitals.tired;
+  }
+
+  private updateCats(dt: number): void {
+    const body = this.bird.body as Phaser.Physics.Arcade.Body;
+    const birdBox = { x: body.x, y: body.y, w: body.width, h: body.height };
+    for (const cat of this.cats) {
+      const here = cat.room === this.currentRoom;
+      cat.update(dt, here ? this.bird : null);
+      if (!here || !overlaps(birdBox, cat.hitBox) || !this.vitals.hit()) continue;
+      this.turboTime = 0;
+      this.bird.setVelocity(this.bird.x < cat.x ? -320 : 320, -420);
+      this.ctx.audio.play('hurt', 0.8);
+      this.cameras.main.shake(200, 0.008);
+      this.say(`Au! De kat heeft ${this.name} te pakken!`, true);
+    }
+  }
+
+  private collectPickups(): void {
+    this.pickups = this.pickups.filter((pickup) => {
+      const { image, roomId } = pickup;
+      const distance = Math.hypot(image.x - this.bird.x, image.y - this.bird.y);
+      if (roomId !== this.currentRoom.id || distance > PICKUP_DISTANCE) return true;
+      if (!pickup.take()) return true;
+      this.tweens.killTweensOf(image);
+      this.tweens.add({
+        targets: image,
+        y: image.y - 40,
+        alpha: 0,
+        duration: 220,
+        onComplete: () => image.destroy(),
+      });
+      return false;
+    });
+  }
+
+  private doorAtBird(): Door | undefined {
+    const feet = (this.bird.body as Phaser.Physics.Arcade.Body).bottom;
+    return this.house.doors.find(
+      (door) =>
+        !this.run.isDoorOpen(door) &&
+        Math.abs(feet - door.ledge.y) < 8 &&
+        this.bird.x > door.ledge.x - 15 &&
+        this.bird.x < door.ledge.x + door.ledge.w + 15,
+    );
+  }
+
+  private updateDeposit(dt: number, door: Door | undefined): void {
+    this.depositWait -= dt;
+    if (!door || !this.ctx.controls.deposit || this.depositWait > 0) return;
+    this.depositWait = DEPOSIT_INTERVAL;
+
+    const { audio } = this.ctx;
+    const result = this.run.deposit(door);
+    if (result === 'noSeeds' || result === 'reserved') {
+      this.depositWait = 0.6;
+      audio.play('refuse', 0.4);
+      this.say(
+        result === 'noSeeds'
+          ? 'Je zaadjes zijn op. Zoek er nog meer!'
+          : 'Bewaar je zaadjes! Je hebt ze nodig voor de grote deur.',
+      );
+      return;
+    }
+    const paid = this.run.deposited(door);
+    this.counters.get(door.id)!.setText(`${paid} / ${door.price}`);
+    audio.play('plop', 0.7, 0.8 + (paid / door.price) * 0.7);
+    this.throwSeedInBowl(door);
+    if (result === 'opened') this.openDoor(door);
+  }
+
+  private throwSeedInBowl(door: Door): void {
+    const seed = this.add.image(this.bird.x, this.bird.y - 16, 'seed').setDisplaySize(18, 22);
+    seed.setDepth(DEPTH.effect);
+    this.tweens.add({
+      targets: seed,
+      x: door.bowl.x,
+      y: { value: door.bowl.y - 18, ease: 'Back.easeIn' },
+      duration: 180,
+      onComplete: () => seed.destroy(),
+    });
+  }
+
+  private openDoor(door: Door): void {
+    this.ctx.audio.play('door', 0.9);
+    this.counters.get(door.id)!.setText('Open!');
+    if (door.to === null) {
+      this.say('De grote deur is open! Vlieg naar buiten!', true);
+      const { x, y, w, h } = door.opening;
+      const light = this.add.rectangle(x + 10, y + 10, w - 20, h - 10, 0xfff7c2).setOrigin(0);
+      light.setDepth(DEPTH.door).setAlpha(0);
+      this.tweens.add({ targets: light, alpha: 0.95, duration: 400 });
+      this.tweens.add({
+        targets: light,
+        alpha: 0.6,
+        delay: 400,
+        duration: 500,
+        yoyo: true,
+        repeat: -1,
+      });
+      return;
+    }
+    this.shutterBodies.get(door.id)!.destroy();
+    const shutter = this.shutters.get(door.id)!;
+    this.tweens.add({ targets: shutter, alpha: 0, duration: 300 });
+    this.tweens.add({ targets: this.darkness.get(door.to)!, alpha: 0, duration: 700 });
+  }
+
+  private updateLooks(activity: Activity): void {
+    const { tired, protection } = this.vitals;
+    if (protection > 1.4) this.bird.stop().setTexture('bird-ouch');
+    else if (activity === 'fly') this.bird.play(tired ? 'tired-fly' : 'fly', true);
+    else if (activity === 'bed') this.bird.stop().setTexture('bird-sleep');
+    else this.bird.stop().setTexture(tired ? 'bird-tired-sit' : 'bird-sit');
+
+    this.bird.setAlpha(protection > 0 && Math.floor(protection * 10) % 2 === 0 ? 0.4 : 1);
+    if (this.vitals.superpower > 0) this.bird.setTint(0xfff2a0);
+    else this.bird.clearTint();
+    this.sleepText
+      .setVisible(activity === 'bed')
+      .setPosition(this.bird.x + 14, this.bird.y - 58 + Math.sin(this.time.now / 300) * 5);
+  }
+
+  private inDanger(): boolean {
+    if (this.vitals.secondsUntilLifeLost !== null) return true;
+    return this.cats.some(
+      (cat) => cat.room === this.currentRoom && Math.abs(cat.x - this.bird.x) < 330,
+    );
+  }
+
+  private sendHud(canDeposit: boolean): void {
+    const { energy, lives, tired, superpower, secondsUntilLifeLost } = this.vitals;
+    this.ctx.onHud({
+      energy,
+      lives,
+      tired,
+      superpower,
+      secondsUntilLifeLost,
+      canDeposit,
+      seeds: this.run.wallet,
+    });
+  }
+
+  // --- The end ---
+
+  private checkEscape(): void {
+    const exit = this.house.doors.find((d) => d.to === null)!;
+    if (!this.run.isDoorOpen(exit) || !contains(exit.opening, this.bird)) return;
+    this.state = 'ended';
+    this.ctx.audio.play('win', 0.9);
+    this.bird.play('fly');
+    this.bird.body!.enable = false;
+    this.tweens.add({
+      targets: this.bird,
+      x: exit.opening.x + exit.opening.w / 2,
+      y: exit.opening.y + 90,
+      scale: 0.12,
+      alpha: 0,
+      duration: 900,
+      onComplete: () => this.ctx.onEscaped(this.run.wallet),
+    });
+  }
+
+  private die(): void {
+    this.state = 'ended';
+    this.sendHud(false);
+    this.sleepText.setVisible(false);
+    this.bird.stop().setTexture('bird-ouch').setAlpha(1);
+    this.bird.body!.enable = false;
+    this.tweens.add({
+      targets: this.bird,
+      y: floorY(this.currentRoom) - 20,
+      angle: 180,
+      ease: 'Bounce.easeOut',
+      duration: 900,
+      onComplete: () => this.ctx.onDead(),
+    });
+  }
+
+  private get name(): string {
+    return this.ctx.save.birdName;
+  }
+
+  /** Less important messages wait their turn so they do not flicker. */
+  private say(text: string, important = false): void {
+    if (!important && this.messageWait > 0) return;
+    this.messageWait = 2.5;
+    this.ctx.onMessage(text);
+  }
+}

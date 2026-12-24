@@ -1,0 +1,17 @@
+# Credits
+
+De mus, het zaadje, het hartje, de bliksem en het bakje zijn speciaal voor dit spel getekend. De rest is
+CC0 (vrij te gebruiken) en komt van OpenGameArt:
+
+| Wat                         | Maker          | Bron                                                   |
+| --------------------------- | -------------- | ------------------------------------------------------ |
+| Meubels, deur en raam       | Tiny Speck     | <https://opengameart.org/content/glitch-furniture-svg> |
+| Kat                         | pzUH           | <https://opengameart.org/content/cat-dog-free-sprites> |
+| Korte geluidjes             | Kenney         | <https://opengameart.org/content/interface-sounds>     |
+| Miauw                       | IgnasD         | <https://opengameart.org/content/meow>                 |
+| Snurken (een spinnende kat) | Kerzoven       | <https://opengameart.org/content/cat-purr-meow>        |
+| Vleugelslag (bewerkt)       | VishwaJai      | <https://opengameart.org/content/dragon-flap-0>        |
+| Vrolijke muziek             | TinyWorlds     | <https://opengameart.org/content/happy-adventure-loop> |
+| Spannende muziek            | Tsorthan Grove | <https://opengameart.org/content/tension-0>            |
+
+Het lettertype is [Fredoka](https://fonts.google.com/specimen/Fredoka) (SIL Open Font License).

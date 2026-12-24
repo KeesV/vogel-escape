@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#a9dcf5" />
+    <title>Vogel Escape</title>
+    <link rel="icon" href="./assets/bird/sit.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main id="app">
+      <div id="game" aria-label="Het spel"></div>
+
+      <section id="hud" hidden>
+        <div class="stats">
+          <div id="lives" role="img" aria-label="3 levens"></div>
+          <div id="energy" role="meter" aria-label="Energie" aria-valuemin="0" aria-valuemax="100">
+            <div class="fill"></div>
+            <span></span>
+          </div>
+          <div id="seeds"><img src="./assets/items/seed.svg" alt="Zaadjes" /><b>0</b></div>
+        </div>
+        <div class="buttons">
+          <button id="mute" type="button">Geluid uit</button>
+          <button id="pause" type="button">Pauze</button>
+        </div>
+        <p id="message" role="status"></p>
+        <p id="hint">Houd <kbd>E</kbd> ingedrukt om zaadjes in het bakje te leggen</p>
+        <div id="stick"><i></i></div>
+        <button id="deposit" type="button" hidden>
+          <img src="./assets/items/seed.svg" alt="" />Inleggen
+        </button>
+        <button id="turbo" type="button">Turbo</button>
+      </section>
+
+      <section id="panel">
+        <div class="card">
+          <img id="panel-bird" src="./assets/bird/up.svg" alt="" />
+          <h1 id="panel-title">Vogel Escape</h1>
+          <p id="panel-text">Even laden...</p>
+          <form id="name-form" hidden>
+            <label for="name">Hoe heet jouw vogel?</label>
+            <input id="name" maxlength="14" autocomplete="off" spellcheck="false" required />
+            <button type="submit">Start</button>
+          </form>
+          <div id="panel-buttons"></div>
+          <dl id="help" hidden>
+            <div>
+              <dt>Pijltjes</dt>
+              <dd>vliegen</dd>
+            </div>
+            <div>
+              <dt>Spatie</dt>
+              <dd>turbo-flap</dd>
+            </div>
+            <div>
+              <dt>E vasthouden</dt>
+              <dd>zaadjes inleggen</dd>
+            </div>
+            <div>
+              <dt>Even stilzitten</dt>
+              <dd>uitrusten</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

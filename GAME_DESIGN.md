@@ -28,7 +28,7 @@ Bedacht door **Lucas** (gameplay & idee) en **Kees** (techniek), samen met **de 
 
 - De vogel heeft een **energiebalk** 🔋.
   - **Vliegen** kost energie; **turbo-flap** kost extra.
-  - **Even zitten** (kast, lamp, vensterbank…) vult de balk een klein beetje bij.
+  - **Even zitten** (kast, lamp, vensterbank…) vult de balk een klein beetje bij, tot **maximaal de helft**. Zitten = stil op iets staan, ook op de vloer.
   - **Slapen in een bed** vult de balk helemaal.
 - Je hebt **3 levens** ❤️❤️❤️.
 - **Energiebalk leeg:** elke **5 seconden** verlies je 1 leven. Na 15 seconden zonder rust ben je dood. Uitrusten stopt het levensverlies.
@@ -76,6 +76,7 @@ Meestal iets goeds, soms een valstrik:
 - Je mag een **deel** inleggen en later terugkomen.
 - Als het vakje vol is, gaat de deur open.
 - **Nooit vastlopen:** elk huis bevat altijd genoeg zaadjes om de uitgang te bereiken, plus wat extra kamers — maar niet genoeg voor álle kamers. Je moet dus kiezen.
+  - Een bakje bij een **extra** kamer weigert zaadjes die je nog nodig hebt voor de weg naar de grote deur. Zo kun je echt nooit vastlopen.
 - **Spaarpot:** overgebleven zaadjes neem je mee naar de shop en het volgende huis.
 - Bij het begin van het spel krijg je **startzaadjes**.
 

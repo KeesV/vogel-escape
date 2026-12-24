@@ -1,0 +1,6 @@
+dist
+package-lock.json
+public/assets
+playwright-report
+test-results
+GAME_DESIGN.md
