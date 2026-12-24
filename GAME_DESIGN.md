@@ -1,0 +1,191 @@
+# 🐦 Vogel Escape — Game Design Document
+
+Bedacht door **Lucas** (gameplay & idee) en **Kees** (techniek), samen met **de Bedenker** (AI).
+
+---
+
+## 1. Het verhaal
+
+- Elk level begint met een **filmpje**: de vogel vliegt vrolijk rond, ziet door een open raam **iets lekkers** (koekje, appeltaart, zak zonnebloempitten…), vliegt naar binnen en — **BAM!** — het raam valt dicht (iemand vindt het te koud, of het valt gewoon dicht).
+- De vogel moet uit het huis **ontsnappen**.
+- Na het ontsnappen vliegt hij in een filmpje naar het volgende huis (= volgende level).
+- Er zijn **30 levels**.
+- **Einde:** na level 30 laat het eindfilmpje zien dat de vogel het nóg steeds niet geleerd heeft en wéér ergens naar binnen vliegt. 😂 (Ruimte voor een deel 2.)
+
+## 2. Naam
+
+- De game heet **Vogel Escape**.
+- Bij het begin van een nieuw spel **typt de speler zelf de naam van de vogel** in. Die naam wordt in het spel gebruikt (bijv. "*Pip is moe!*").
+
+## 3. Beeld & besturing
+
+- **Zijaanzicht** (2D, van opzij).
+- Het huis is één grote wereld, als een **poppenhuis**: kamers naast en boven elkaar, de camera vliegt mee met de vogel.
+- Kamers die nog niet gekocht zijn, zijn **donker**.
+- **Besturing:** vrij vliegen (pijltjes / joystick op touchscreen) + een **turbo-flap**-knop om snel weg te schieten. Turbo-flap kost extra energie.
+
+## 4. Energie & levens
+
+- De vogel heeft een **energiebalk** 🔋.
+  - **Vliegen** kost energie; **turbo-flap** kost extra.
+  - **Even zitten** (kast, lamp, vensterbank…) vult de balk een klein beetje bij.
+  - **Slapen in een bed** vult de balk helemaal.
+- Je hebt **3 levens** ❤️❤️❤️.
+- **Energiebalk leeg:** elke **5 seconden** verlies je 1 leven. Na 15 seconden zonder rust ben je dood. Uitrusten stopt het levensverlies.
+- **Dood** (alle levens op): je begint **hetzelfde huis opnieuw**. De zaadjes die je **in dit huis** gevonden hebt ben je kwijt; je spaarpot, kleren en vogels houd je.
+
+## 5. Gevaren
+
+Raakt een gevaar je, dan verlies je **precies 1 leven** (nooit meer).
+
+| Gevaar | Omschrijving |
+|---|---|
+| 🐱 Kat | loopt door de kamer en springt naar je |
+| 🔥 Kookplaat / open haard | heet, niet aanraken |
+| 🔊 Speaker | staat keihard, je wordt een beetje doof |
+| 🪰 Vliegenmepper | iemand probeert je te meppen |
+
+## 6. Kamers
+
+Elk huis is een **doolhof van kamers**. Je kiest zelf je route naar de **grote deur** (uitgang); je hoeft niet alle kamers te kopen.
+
+| Soort kamer | Wat zit erin |
+|---|---|
+| Gewone kamer | zaadjes, meubels, misschien gevaren |
+| Lege kamer | **helemaal niks** — geen zaadjes, geen gevaren, geen meubels. Komt in **elk** level voor. |
+| Slaapkamer | een **bed** om helemaal uit te rusten |
+| Verrassingskamer | duurder dan een gewone kamer; je weet niet wat erin zit (zie hieronder) |
+| Geheime winkel | soms in een huis; speciale spullen |
+
+### Verrassingskamer — mogelijke inhoud
+
+Meestal iets goeds, soms een valstrik:
+
+- 💰 **Schat** — een grote berg zaadjes
+- ❤️ **Extra leven** (nooit meer dan 3)
+- 👕 **Gratis kleren**
+- ⚡ **Superkracht** — even (bijv. 30 seconden) niet moe worden
+- 🛏️ **Bed**
+- 🌧️ **Zaadjesregen** — je wordt bekogeld met zaadjes. Rondvliegende zaadjes die je raken kosten **energie** (geen leven). Liggen ze op de grond, dan kun je ze oppakken.
+- 😈 **Valstrik** — er zit een gevaar in
+
+## 7. Zaadjes, deuren & economie
+
+- **Zaadjes = munten** 🌻. Ze liggen los in de huizen.
+- Bij elke deur zit een **vakje**. Je gaat erbij zitten en houdt een knop ingedrukt: de zaadjes gaan er **één voor één** in (*plop plop plop*). Op het vakje staat een teller, bijv. **12 / 20**.
+- Je mag een **deel** inleggen en later terugkomen.
+- Als het vakje vol is, gaat de deur open.
+- **Nooit vastlopen:** elk huis bevat altijd genoeg zaadjes om de uitgang te bereiken, plus wat extra kamers — maar niet genoeg voor álle kamers. Je moet dus kiezen.
+- **Spaarpot:** overgebleven zaadjes neem je mee naar de shop en het volgende huis.
+- Bij het begin van het spel krijg je **startzaadjes**.
+
+## 8. De shop
+
+- Na **elk huis** kom je langs de shop. Soms zit er ook een **geheime winkel** in een huis.
+
+### Kleren
+
+- **Goedkope kleren:** alleen om mooi te zijn (hoedje, zonnebril, sjaal…).
+- **Dure kleren:** hebben een kracht, bijvoorbeeld:
+  - 🎧 **Koptelefoon** — speaker doet je niks
+  - 🧤 **Ovenwantjes** — kookplaat doet je niks
+  - 🪖 **Helmpje** — vliegenmepper doet je minder
+  - 👟 **Sportschoentjes** — je wordt minder snel moe
+
+### Vogels
+
+Je begint met de **mus**. Andere vogels zijn niet beter, maar **anders**.
+
+| Vogel | Sterk 💪 | Zwak 😓 |
+|---|---|---|
+| 🐦 Mus (start) | klein, past door kleine gaatjes | niks bijzonders |
+| 🦆 Eend | kan zwemmen in bad/aquarium en daar uitrusten | langzaam |
+| 🦅 Adelaar | supersnel, de kat is bang voor hem | groot, past niet overal door, sneller moe |
+| 🦜 Papegaai | kan praten en mensen afleiden (vliegenmepper even stil) | duur |
+| 🦩 Flamingo | staat op één poot en kan **overal** uitrusten | opvallend roze, gevaren zien hem sneller |
+| 🪶 Reiger | lange snavel: pakt zaadjes van ver en uit kieren | lange poten, botst sneller, lastiger te besturen |
+
+### Bank 🏦
+
+- Een **bank-gedeelte** in de shop.
+- Geen lening? Dan zie je alleen de knop **"Lenen"**.
+- Wel een lening? Dan zie je de knop **"Afbetalen"**. Druk je erop, dan gaan je zaadjes naar de bank. Afbetalen mag wanneer je wilt en met zoveel als je hebt.
+- Is de lening helemaal afbetaald, dan verdwijnt "Afbetalen" en zie je weer alleen "Lenen".
+- **Eén lening tegelijk.**
+- **Geen rente:** je betaalt precies terug wat je leent.
+- **Maximum:** zoveel als **één gewone kamer in het huidige level** kost.
+
+## 9. Moeilijkheid per level
+
+| Levels | Wat er gebeurt |
+|---|---|
+| 🟢 1–5 | kleine huizen (4–5 kamers), alleen de **kat**, veel zitplekken |
+| 🟡 6–12 | meer kamers, **kookplaat/open haard** erbij |
+| 🟠 13–20 | **speaker** erbij, minder zitplekken, duurdere kamers |
+| 🔴 21–29 | **vliegenmepper** erbij, grote huizen, alle gevaren door elkaar |
+| 🏆 30 | het allergrootste huis met alles erin + eindfilmpje |
+
+In **elk** level zitten ook **lege kamers** waar helemaal niks is.
+
+## 10. Geluid & muziek
+
+- Vrolijke achtergrondmuziek, **spannender** bij gevaar (lege energiebalk, kat in de buurt).
+- Geluidjes: *flap* (vliegen), *plop* (zaadje in vakje), *miauw* (kat), *pats* (vliegenmepper), *gaap* (moe), *snurk* (bed)…
+- **Gratis** geluiden en muziek (bijv. Kenney). Niet zelf ingesproken.
+- Altijd een knop om geluid **uit** te zetten.
+
+## 11. Versies
+
+Het is **één game die steeds groter wordt**. Elke versie is dezelfde game, maar met meer erin.
+
+### Versie 1 (eerste speelbare versie)
+
+- 🐦 Alleen de **mus**
+- 🏠 **1 huis** met ongeveer **5 kamers** (waarvan 1 slaapkamer en 1 verrassingskamer)
+- 🌻 Zaadjes oppakken en in **deurvakjes** leggen
+- 🔋 **Energiebalk** + ❤️ **3 levens**
+- 🐱 **1 gevaar:** de kat
+- 🚪 **Grote deur** open = gewonnen
+
+**Nog niet** in versie 1: shop, kleren, bank, andere vogels, filmpjes, 30 levels. Die komen in latere versies.
+
+---
+
+## 12. Techniek
+
+| Onderwerp | Keuze |
+|---|---|
+| Platform | **Browser** (laptop, iPad, telefoon) |
+| Framework | **Phaser 3** + **TypeScript** + **Vite** (Arcade physics) |
+| Graphics & geluid | **Gratis asset packs** (bijv. Kenney.nl, CC0; itch.io). Ontbrekende dingen (bijv. kleren, speciale vogels) eventueel zelf maken. |
+| Opslag | **`localStorage`** via een `SaveGame`-laag met **versienummer** (zodat later migratie naar export/import of een backend kan) |
+| Hosting | **GitHub** repo + **GitHub Pages**, automatisch deployen via **GitHub Actions** bij push naar `main` |
+| CI | lint → test → build → deploy |
+| Kwaliteit | **ESLint** + **Prettier** |
+
+### Architectuur
+
+- **Spelregels als pure TypeScript zonder Phaser**: energie & levens (incl. elke 5 sec 1 leven bij lege balk), economie (vakjes, spaarpot, bank, max lening), verrassingskamers, vogel- en kleding-eigenschappen, `SaveGame`.
+- **Phaser-scenes** zijn een dunne laag voor tekenen, input, physics en geluid.
+
+### Huizen genereren
+
+- Huizen worden **procedureel gegenereerd** via een pure functie `generateHouse(level, seed)`.
+- **Seed per savegame:** bij een nieuw spel wordt één random seed gekozen en opgeslagen in `SaveGame`. Binnen één spel is huis N altijd hetzelfde (dus "hetzelfde huis opnieuw" na doodgaan klopt); een nieuw spel krijgt andere huizen.
+- Seeded PRNG (bijv. mulberry32) — geen `Math.random()` in de generator.
+- Moeilijkheid (aantal kamers, gevaren, zitplekken, prijzen, lege kamers) wordt bepaald door het levelnummer volgens §9.
+
+### Testen
+
+- **Vitest** voor alle pure spellogica.
+- **Property-tests** op de generator: over vele seeds × 30 levels controleren dat elk huis **oplosbaar** is (uitgang bereikbaar en betaalbaar met de zaadjes in het huis) en dat lege kamers aanwezig zijn.
+- **Playwright**-smoketests: game laadt, vogel vliegt, deur gaat open.
+
+---
+
+## 13. Open punten (later uitwerken)
+
+- Exacte getallen: energieverbruik, prijzen van kamers, kleren en vogels, aantal startzaadjes, duur van superkracht.
+- Kans per soort verrassing in een verrassingskamer.
+- Welke lekkere dingen er per level in het beginfilmpje zitten.
+- Besturing op touchscreen (plek en grootte van joystick en turbo-knop).
