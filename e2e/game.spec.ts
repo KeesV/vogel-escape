@@ -5,6 +5,7 @@ import type { HouseScene } from '../src/game/HouseScene';
 declare global {
   interface Window {
     vogelEscape: Phaser.Game;
+    gpuBytes(): number;
   }
 }
 
@@ -112,3 +113,50 @@ test('pausing stops time', async ({ page }) => {
   await page.getByRole('button', { name: 'Verder spelen' }).click();
   await expect.poll(async () => (await birdPosition(page))!.y).not.toBe(before!.y);
 });
+
+test.describe('on a large iPad', () => {
+  test.use({ viewport: { width: 1366, height: 1024 }, deviceScaleFactor: 2, hasTouch: true });
+
+  test('stays within the memory Safari allows, also at a closed hatch', async ({ page }) => {
+    await page.addInitScript(trackGpuMemory);
+    await startGame(page);
+    const hatch = await page.evaluate(() => {
+      const { run, bird } = window.vogelEscape.scene.getScene<HouseScene>('house');
+      const { opening } = run.house.doors.find((d) => d.direction === 'down')!;
+      bird.body!.reset(opening.x + opening.w / 2, opening.y - 100);
+      return opening;
+    });
+    await page.keyboard.down('ArrowDown');
+    await expect.poll(async () => (await birdPosition(page))!.y).toBeGreaterThan(hatch.y - 40);
+    await page.waitForTimeout(500);
+    expect((await birdPosition(page))!.y).toBeLessThan(hatch.y);
+    expect(await page.evaluate(() => window.gpuBytes() / 1e6)).toBeLessThan(200);
+  });
+});
+
+/** Adds up everything WebGL is asked to store; too much and Safari reloads the page. */
+function trackGpuMemory(): void {
+  const sizes = new Map<unknown, number>();
+  const gl = WebGLRenderingContext.prototype;
+  const { texImage2D, renderbufferStorage, deleteTexture, deleteRenderbuffer } = gl;
+  gl.texImage2D = function (this: WebGLRenderingContext, ...args: unknown[]) {
+    const source = args[5] as { width: number; height: number } | undefined;
+    const [width, height] =
+      args.length > 6 ? [args[3] as number, args[4] as number] : [source!.width, source!.height];
+    sizes.set(this.getParameter(this.TEXTURE_BINDING_2D), width * height * 4);
+    return Reflect.apply(texImage2D, this, args);
+  } as typeof texImage2D;
+  gl.renderbufferStorage = function (target, format, width, height) {
+    sizes.set(this.getParameter(this.RENDERBUFFER_BINDING), width * height * 4);
+    renderbufferStorage.call(this, target, format, width, height);
+  };
+  gl.deleteTexture = function (texture) {
+    sizes.delete(texture);
+    deleteTexture.call(this, texture);
+  };
+  gl.deleteRenderbuffer = function (buffer) {
+    sizes.delete(buffer);
+    deleteRenderbuffer.call(this, buffer);
+  };
+  window.gpuBytes = () => [...sizes.values()].reduce((sum, size) => sum + size, 0);
+}

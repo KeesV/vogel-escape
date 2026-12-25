@@ -40,25 +40,45 @@ class BootScene extends Phaser.Scene {
   }
 }
 
-const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
+/** Sharp on small screens, but limited on big ones: Safari reloads a page that uses much memory. */
+const MAX_PIXELS = 2_500_000;
+function pixelRatio(): number {
+  const limit = Math.sqrt(MAX_PIXELS / (window.innerWidth * window.innerHeight));
+  return Math.max(1, Math.min(window.devicePixelRatio || 1, 2, limit));
+}
+
+function canvasSize() {
+  const ratio = pixelRatio();
+  return {
+    width: Math.round(window.innerWidth * ratio),
+    height: Math.round(window.innerHeight * ratio),
+    zoom: 1 / ratio,
+  };
+}
+
 const game = new Phaser.Game({
   parent: 'game',
   backgroundColor: '#a9dcf5',
   banner: false,
   input: { keyboard: false, mouse: false, touch: false },
   physics: { default: 'arcade' },
-  scale: {
-    mode: Phaser.Scale.NONE,
-    width: window.innerWidth * pixelRatio(),
-    height: window.innerHeight * pixelRatio(),
-    zoom: 1 / pixelRatio(),
+  // Phaser reserves up to 2 GB of screen buffers for these effects, even when they are not used.
+  disablePreFX: true,
+  disablePostFX: true,
+  render: {
+    // Phaser assumes pixel art, with jagged edges, as soon as the canvas is zoomed.
+    pixelArt: false,
+    // Multisampling costs a lot of memory and is hardly visible on a sharp screen.
+    antialiasGL: pixelRatio() === 1,
   },
+  scale: { mode: Phaser.Scale.NONE, ...canvasSize() },
   scene: [BootScene, HouseScene],
 });
 
 window.addEventListener('resize', () => {
-  game.scale.setZoom(1 / pixelRatio());
-  game.scale.resize(window.innerWidth * pixelRatio(), window.innerHeight * pixelRatio());
+  const { width, height, zoom } = canvasSize();
+  game.scale.setZoom(zoom);
+  game.scale.resize(width, height);
 });
 
 async function ready(audio: GameAudio): Promise<void> {

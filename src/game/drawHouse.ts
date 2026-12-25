@@ -18,6 +18,7 @@ import { FONT } from './assets';
 export const DEPTH = {
   outside: 0,
   wallpaper: 1,
+  skirting: 1.5,
   furniture: 2,
   door: 3,
   seed: 5,
@@ -99,9 +100,9 @@ function drawTerrace(g: Phaser.GameObjects.Graphics, x: number): void {
 }
 
 export function drawRooms(scene: Phaser.Scene, house: House): void {
-  const paper = scene.add.graphics().setDepth(DEPTH.wallpaper);
+  const paper = scene.add.graphics().setDepth(DEPTH.skirting);
   for (const room of house.rooms) {
-    drawWallpaper(paper, room);
+    drawWallpaper(scene, paper, room);
     for (const item of room.furniture) {
       const { w, h } = furnitureSpec(item.kind);
       scene.add
@@ -123,22 +124,29 @@ export function drawRooms(scene: Phaser.Scene, house: House): void {
   for (const s of segments) walls.fillRect(s.x, s.y, s.w, s.h);
 }
 
-function drawWallpaper(g: Phaser.GameObjects.Graphics, room: Room): void {
+function drawWallpaper(scene: Phaser.Scene, g: Phaser.GameObjects.Graphics, room: Room): void {
   const { x, y, w, h } = room.rect;
-  const { base, accent, dots } = WALLPAPER[room.kind];
-  g.fillStyle(base).fillRect(x, y, w, h);
-  g.fillStyle(accent);
-  if (dots) {
-    for (let row = 0; row * 44 < h - 40; row++) {
-      for (let dx = row % 2 ? 48 : 24; dx < w - 8; dx += 48) {
-        g.fillCircle(x + dx, y + 24 + row * 44, 7);
-      }
-    }
-  } else {
-    for (let dx = 20; dx < w - 24; dx += 56) g.fillRect(x + dx, y, 24, h);
-  }
+  scene.add
+    .tileSprite(x, y, w, h, wallpaperTile(scene, room.kind))
+    .setOrigin(0)
+    .setDepth(DEPTH.wallpaper);
   g.fillStyle(0xa86f48).fillRect(x, y + h - 18, w, 18);
   g.fillStyle(OUTLINE, 0.3).fillRect(x, y + h - 20, w, 2);
+}
+
+/** A small repeating picture; drawing all dots again every frame is slow. */
+function wallpaperTile(scene: Phaser.Scene, kind: RoomKind): string {
+  const key = `wallpaper-${kind}`;
+  if (scene.textures.exists(key)) return key;
+  const { base, accent, dots } = WALLPAPER[kind];
+  const size = 64;
+  const g = scene.make.graphics({}, false);
+  g.fillStyle(base).fillRect(0, 0, size, size).fillStyle(accent);
+  if (dots) g.fillCircle(16, 16, 8).fillCircle(48, 48, 8);
+  else g.fillRect(18, 0, 28, size);
+  g.generateTexture(key, size, size);
+  g.destroy();
+  return key;
 }
 
 /** Covers a room that is still closed, with a hint for the special ones. */
