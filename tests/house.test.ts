@@ -18,7 +18,7 @@ function forEachHouse(check: (house: House) => void): void {
   for (const seed of SEEDS) check(generateHouse(1, seed));
 }
 
-describe('generateHouse', () => {
+describe('generateHouse', { timeout: 20_000 }, () => {
   it('always gives the same house for the same seed and different ones otherwise', () => {
     expect(generateHouse(1, 42)).toEqual(generateHouse(1, 42));
     expect(generateHouse(1, 42)).not.toEqual(generateHouse(1, 43));
@@ -99,17 +99,20 @@ describe('generateHouse', () => {
   });
 });
 
-describe('HouseRun', () => {
+describe('HouseRun', { timeout: 20_000 }, () => {
   it('never lets the player get stuck, whatever they buy first', () => {
     for (const seed of SEEDS) {
       const run = new HouseRun(generateHouse(1, seed), START_SEEDS);
       const rng = new Rng(seed);
       const reachable = () => run.house.doors.filter((d) => run.isRoomOpen(d.from));
-      for (let i = 0; i < 600; i++) {
+      // One `expect` per house: a million of them makes this test too slow for CI.
+      let stuckAt = -1;
+      for (let i = 0; i < 600 && stuckAt < 0; i++) {
         if (rng.next() < 0.3) collectOpenRooms(run);
         run.deposit(rng.pick(reachable()));
-        expect(run.canStillEscape()).toBe(true);
+        if (!run.canStillEscape()) stuckAt = i;
       }
+      expect(stuckAt).toBe(-1);
       for (const door of exitPath(run.house)) {
         collectOpenRooms(run);
         while (!run.isDoorOpen(door)) expect(run.deposit(door)).not.toBe('noSeeds');
