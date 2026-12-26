@@ -1,6 +1,6 @@
 # Credits
 
-De mus, het zaadje, het hartje, de bliksem, het bakje en de filmpjes zijn speciaal voor dit spel gemaakt. De rest is
+De mus, zijn kleren, het cadeau, het zaadje, het hartje, de bliksem, het bakje en de filmpjes zijn speciaal voor dit spel gemaakt. De rest is
 CC0 (vrij te gebruiken) en komt van OpenGameArt:
 
 | Wat                         | Maker          | Bron                                                         |

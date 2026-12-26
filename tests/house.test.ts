@@ -51,7 +51,7 @@ describe('generateHouse', { timeout: 20_000 }, () => {
       expect(room.furniture.some((f) => f.kind === 'bed')).toBe(kind === 'bed');
       expect(room.cat !== undefined).toBe(kind === 'trap');
     });
-    expect(seen.size).toBe(6);
+    expect(seen.size).toBe(7);
   });
 
   it('keeps openings, ledges and seeds reachable', () => {

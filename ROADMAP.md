@@ -16,8 +16,8 @@ Lucas en Kees mogen alles nog omgooien.
 | ------ | ---------------------- | ---------------------------------------------------- | ------ |
 | ✅ 1   | Het eerste huis        | mus, 5 kamers, zaadjes, energie, levens, kat         | 1      |
 | ✅ 2   | Op reis                | echte levels en het filmpje met het raam             | 1–5    |
-| 👉 3   | De shop                | shop, mooie kleren, sportschoentjes                  | 1–5    |
-| 4      | De hete keuken         | grotere huizen, kookplaat en open haard, ovenwantjes | 1–12   |
+| ✅ 3   | De shop                | shop, kleren en de megaturbo                         | 1–5    |
+| 👉 4   | De hete keuken         | grotere huizen, kookplaat en open haard, ovenwantjes | 1–12   |
 | 5      | Nieuwe vogels          | eend en adelaar                                      | 1–12   |
 | 6      | Herrie!                | speaker, koptelefoon, bank                           | 1–20   |
 | 7      | Pats!                  | vliegenmepper, helmpje, papegaai                     | 1–29   |
@@ -43,14 +43,15 @@ het goede huis.
 nieuwe versie huizen bij, dan ga je vanzelf door naar huis 6. In huis 1 zit alleen een slaapkamer als extra
 kamer en in huis 2 alleen een verrassingskamer. Vanaf huis 3 zijn ze er allebei.
 
-## 👉 Versie 3: De shop
+## ✅ Versie 3: De shop
 
 Nu krijgen overgebleven zaadjes een doel.
 
 - Na elk huis kom je langs de shop.
 - Goedkope kleren om mooi te zijn, zoals een hoedje, een zonnebril en een truitje.
 - Je mag drie dingen tegelijk aan: één op je **hoofd**, één om je **buik** en één aan je **poten**.
-- De eerste kleren met een kracht: **sportschoentjes**, waarmee je minder snel moe wordt.
+- De eerste kleren met een kracht: **sportschoentjes**, waarmee je minder snel moe wordt, en het
+  **superheldenpak** met de **megaturbo**. Dat pak heeft Lucas bedacht.
 - Gratis kleren kunnen nu ook in een verrassingskamer zitten.
 
 **Klaar als:** je kleren kunt kopen en aantrekken, ze tijdens het vliegen ziet en ze houdt als je doodgaat.
@@ -58,7 +59,7 @@ Nu krijgen overgebleven zaadjes een doel.
 **Voor Kees:** kleren krijgen per vogel een vaste plek op hoofd, buik en poten. Dan hoeven we ze in versie 5
 niet voor elke vogel opnieuw te tekenen.
 
-## Versie 4: De hete keuken
+## 👉 Versie 4: De hete keuken
 
 - Levels 6 tot en met 12, met meer kamers per huis.
 - Nieuwe gevaren: **kookplaat** en **open haard**.

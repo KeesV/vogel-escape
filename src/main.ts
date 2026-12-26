@@ -3,6 +3,7 @@ import '@fontsource/fredoka/600.css';
 import '@fontsource/fredoka/700.css';
 import './ui/style.css';
 import Phaser from 'phaser';
+import { clothing } from './core/clothes';
 import {
   cleanName,
   currentLevel,
@@ -15,18 +16,23 @@ import {
   type Store,
 } from './core/saveGame';
 import { treatOf } from './core/treats';
+import { openPresent } from './core/wardrobe';
 import { createAnimations, loadAssets } from './game/assets';
 import { GameAudio } from './game/audio';
+import { birdPicture, type BirdPose } from './game/birdArt';
+import { createBirdTextures, dressBird } from './game/birdTextures';
 import { Controls } from './game/controls';
 import { HouseScene, type HouseSceneData } from './game/HouseScene';
 import { Film } from './ui/film';
 import { find, Hud } from './ui/hud';
 import { Panel } from './ui/panel';
+import { Shop } from './ui/shop';
 
 const debug = new URLSearchParams(location.search);
 const hud = new Hud();
 const panel = new Panel();
 const film = new Film();
+const shop = new Shop();
 const controls = new Controls(find('#app'));
 const muteButton = find<HTMLButtonElement>('#mute');
 const pauseButton = find<HTMLButtonElement>('#pause');
@@ -51,6 +57,7 @@ class BootScene extends Phaser.Scene {
   }
 
   create(): void {
+    createBirdTextures(this);
     createAnimations(this.anims);
     ready(new GameAudio(this.sound));
   }
@@ -122,6 +129,12 @@ function randomSeed(): number {
   return debug.has('debug') && fixed ? fixed : crypto.getRandomValues(new Uint32Array(1))[0]!;
 }
 
+/** Picture of the bird for in a menu, in its own clothes. */
+function portrait(pose: BirdPose, { worn }: SaveGame): string {
+  // Without a hat there is no need for space above the head.
+  return birdPicture(pose, worn, worn.head ? undefined : { x: 0, y: 0, w: 128, h: 118 });
+}
+
 function showTitle(audio: GameAudio): void {
   paused = false;
   game.scene.stop('house');
@@ -133,13 +146,15 @@ function showTitle(audio: GameAudio): void {
     return;
   }
   prepareFilm(saved);
+  const place = saved.atShop ? 'in de shop' : `bij huis ${currentLevel(saved)}`;
+  const goOn = () => (saved.atShop ? openShop(saved, audio) : void enterHouse(saved, audio));
   panel.show({
-    bird: 'up',
+    bird: portrait('up', saved),
     title: 'Vogel Escape',
-    text: `${saved.birdName} is bij huis ${currentLevel(saved)} en heeft ${saved.savings} zaadjes in de spaarpot.`,
+    text: `${saved.birdName} is ${place} en heeft ${saved.savings} zaadjes in de spaarpot.`,
     help: true,
     buttons: [
-      { text: `Speel verder als ${saved.birdName}`, onClick: () => void enterHouse(saved, audio) },
+      { text: `Speel verder als ${saved.birdName}`, onClick: goOn },
       { text: 'Nieuw spel', quiet: true, onClick: () => askName(audio) },
     ],
   });
@@ -147,10 +162,14 @@ function showTitle(audio: GameAudio): void {
 
 function askName(audio: GameAudio): void {
   const fresh = newGame('', randomSeed());
-  if (debug.has('debug')) fresh.completed = Math.max(0, Number(debug.get('level') ?? 1) - 1);
+  if (debug.has('debug')) {
+    fresh.completed = Math.max(0, Number(debug.get('level') ?? 1) - 1);
+    fresh.savings = Number(debug.get('savings') ?? fresh.savings);
+    fresh.atShop = debug.has('shop');
+  }
   prepareFilm(fresh);
   panel.show({
-    bird: 'up',
+    bird: portrait('up', fresh),
     title: 'Vogel Escape',
     text: 'Help een nieuwsgierige vogel ontsnappen uit huizen vol zaadjes, verrassingen en katten!',
     help: true,
@@ -158,7 +177,8 @@ function askName(audio: GameAudio): void {
       if (!cleanName(name)) return false;
       const named = { ...fresh, birdName: cleanName(name) };
       save(store, named);
-      void enterHouse(named, audio);
+      if (named.atShop) openShop(named, audio);
+      else void enterHouse(named, audio);
       return true;
     },
   });
@@ -172,28 +192,56 @@ function prepareFilm(current: SaveGame): void {
 /** Shows how the bird got into this house, but only the first time. */
 async function enterHouse(current: SaveGame, audio: GameAudio): Promise<void> {
   const level = currentLevel(current);
+  const inside = { ...current, filmSeen: Math.max(current.filmSeen, level), atShop: false };
+  save(store, inside);
   if (current.filmSeen >= level) {
-    play(current, audio);
+    void play(inside, audio);
     return;
   }
-  const seen = { ...current, filmSeen: level };
-  save(store, seen);
-  game.scene.stop('house');
-  panel.hide();
-  hud.hide();
-  audio.startMusic();
-  audio.calm();
+  leaveHouse(audio);
   await film.show(treatOf(level).file, [
     { at: FILM.spot, play: () => audio.play('bonus', 0.4) },
     { at: FILM.dart, play: () => audio.play('flap', 0.9, 0.7) },
     { at: FILM.slam, play: () => audio.play('slam', 1) },
     { at: FILM.stuck, play: () => audio.play('refuse', 0.5) },
   ]);
-  play(seen, audio);
+  void play(inside, audio);
 }
 
-function play(current: SaveGame, audio: GameAudio): void {
+function openShop(current: SaveGame, audio: GameAudio): void {
+  leaveHouse(audio);
+  shop.show({
+    game: current,
+    nextHouse: currentLevel(current),
+    play: (sound, volume) => audio.play(sound, volume),
+    onChange: (changed) => save(store, changed),
+    onLeave: (changed) => void enterHouse(changed, audio),
+  });
+}
+
+function leaveHouse(audio: GameAudio): void {
+  game.scene.stop('house');
+  panel.hide();
+  hud.hide();
+  audio.startMusic();
+  audio.calm();
+}
+
+async function play(start: SaveGame, audio: GameAudio): Promise<void> {
+  let current = start;
+  const openHere = () => {
+    const present = openPresent(current);
+    if (!present) return null;
+    current = present.game;
+    save(store, current);
+    const { inSentence, slot } = clothing(present.id);
+    const isOn = current.worn[slot] === present.id;
+    if (isOn) void dressBird(game.textures, current.worn);
+    return `In het cadeau: ${inSentence}!${isOn ? '' : ' Dat ligt klaar in de shop.'}`;
+  };
+
   paused = false;
+  await dressBird(game.textures, current.worn).catch(() => undefined);
   panel.hide();
   hud.show(currentLevel(current));
   controls.enabled = true;
@@ -204,6 +252,7 @@ function play(current: SaveGame, audio: GameAudio): void {
     controls,
     onHud: (state) => hud.update(state),
     onMessage: (text) => hud.say(text),
+    onPresent: openHere,
     onDead: () => showDead(current, audio),
     onEscaped: (seeds) => showEscaped(current, seeds, audio),
   };
@@ -218,7 +267,7 @@ function pause(audio: GameAudio): void {
   game.scene.pause('house');
   game.sound.pauseAll();
   panel.show({
-    bird: 'sit',
+    bird: birdPicture('sit', load(store)?.worn ?? {}),
     title: 'Pauze',
     text: 'Even uitrusten. Als je stopt, begin je dit huis later opnieuw.',
     help: true,
@@ -247,10 +296,10 @@ function resume(): void {
 function showDead(current: SaveGame, audio: GameAudio): void {
   controls.enabled = false;
   panel.show({
-    bird: 'ouch',
+    bird: portrait('ouch', current),
     title: 'O nee!',
     text: `${current.birdName} heeft geen levens meer. De zaadjes uit dit huis ben je kwijt, maar je spaarpot is veilig.`,
-    buttons: [{ text: 'Probeer dit huis opnieuw', onClick: () => play(current, audio) }],
+    buttons: [{ text: 'Probeer dit huis opnieuw', onClick: () => void play(current, audio) }],
   });
 }
 
@@ -261,27 +310,22 @@ function showEscaped(current: SaveGame, seeds: number, audio: GameAudio): void {
   prepareFilm(next);
   const level = currentLevel(next);
   const saved = `Je hebt nog ${seeds} zaadjes in je spaarpot.`;
+  const toShop = { text: 'Naar de shop', onClick: () => openShop(next, audio) };
   const stop = { text: 'Stoppen', quiet: true, onClick: () => showTitle(audio) };
   if (hasEscapedAll(next)) {
     panel.show({
-      bird: 'up',
+      bird: portrait('up', next),
       title: 'Alle huizen gehaald!',
       text: `Wat knap! ${saved} Er komen nog meer huizen. Tot die tijd kun je in huis ${level} zaadjes sparen.`,
-      buttons: [
-        { text: `Speel huis ${level} nog een keer`, onClick: () => void enterHouse(next, audio) },
-        stop,
-      ],
+      buttons: [toShop, stop],
     });
     return;
   }
   panel.show({
-    bird: 'up',
+    bird: portrait('up', next),
     title: `${current.birdName} is ontsnapt!`,
     text: `Goed gedaan! ${saved} Maar mmm, wat ruikt daar zo lekker? Het lijkt wel ${treatOf(level).text}!`,
-    buttons: [
-      { text: `Vlieg naar huis ${level}`, onClick: () => void enterHouse(next, audio) },
-      stop,
-    ],
+    buttons: [toShop, stop],
   });
 }
 

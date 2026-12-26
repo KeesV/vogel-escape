@@ -83,15 +83,18 @@ test('holding E pays for a door and opens it', async ({ page }) => {
   await page.keyboard.up('e');
 });
 
-test('escaping leads to the next house, also after closing the page', async ({ page }) => {
+test('escaping leads to the shop and the next house, also after closing the page', async ({
+  page,
+}) => {
   await startGame(page);
   await expect(page.locator('#level')).toHaveText('Huis 1');
   const left = await escape(page);
   await expect(page.getByRole('heading', { name: 'Pip is ontsnapt!' })).toBeVisible();
 
   await page.reload();
-  await expect(page.getByText(`huis 2 en heeft ${left} zaadjes in de spaarpot`)).toBeVisible();
+  await expect(page.getByText(`in de shop en heeft ${left} zaadjes in de spaarpot`)).toBeVisible();
   await page.getByRole('button', { name: 'Speel verder als Pip' }).click();
+  await page.getByRole('button', { name: 'Vlieg naar huis 2' }).click();
   await page.getByRole('button', { name: 'Overslaan' }).click();
   await expect(page.locator('#level')).toHaveText('Huis 2');
   await expect(page.locator('#seeds b')).toHaveText(String(left));
@@ -101,7 +104,8 @@ test('the last house can be played again', async ({ page }) => {
   await startGame(page, LAST_LEVEL);
   await escape(page);
   await expect(page.getByRole('heading', { name: 'Alle huizen gehaald!' })).toBeVisible();
-  await page.getByRole('button', { name: `Speel huis ${LAST_LEVEL} nog een keer` }).click();
+  await page.getByRole('button', { name: 'Naar de shop' }).click();
+  await page.getByRole('button', { name: `Vlieg naar huis ${LAST_LEVEL}` }).click();
   // Without the film, because that was already shown.
   await expect(page.locator('#hud')).toBeVisible();
   await expect(page.locator('#level')).toHaveText(`Huis ${LAST_LEVEL}`);
@@ -130,6 +134,42 @@ test('the game starts without the film when that does not load', async ({ page }
   await page.getByLabel('Hoe heet jouw vogel?').fill('Pip');
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.locator('#hud')).toBeVisible();
+});
+
+test('clothes from the shop are paid, worn and kept', async ({ page }) => {
+  await page.goto('/?debug&seed=7&level=2&shop&savings=40');
+  await page.getByLabel('Hoe heet jouw vogel?').fill('Pip');
+  await page.getByRole('button', { name: 'Start' }).click();
+  const purse = page.locator('#shop-purse b');
+
+  await page.getByRole('button', { name: 'Superheldenpak' }).click();
+  await expect(purse).toHaveText('40');
+  await page.getByRole('button', { name: 'Koop voor 30 zaadjes' }).click();
+  await expect(purse).toHaveText('10');
+  await page.getByRole('button', { name: 'Sportschoentjes' }).click();
+  await expect(page.getByRole('button', { name: 'Nog 10 zaadjes sparen' })).toBeDisabled();
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Speel verder als Pip' }).click();
+  await expect(purse).toHaveText('10');
+  await expect(page.getByRole('button', { name: 'Superheldenpak Aan' })).toBeVisible();
+  await page.getByRole('button', { name: 'Vlieg naar huis 2' }).click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+
+  // With the suit on, one turbo from the floor crosses the whole room.
+  await expect.poll(() => birdPosition(page)).not.toBeNull();
+  const room = await page.evaluate(() => {
+    const { bird, run } = window.vogelEscape.scene.getScene<HouseScene>('house');
+    const { rect } = run.house.rooms[0]!;
+    bird.body!.reset(rect.x + 60, rect.y + rect.h - 30);
+    return rect;
+  });
+  await page.waitForTimeout(600);
+  await page.keyboard.press('Space');
+  await expect
+    .poll(async () => (await birdPosition(page))!.x, { timeout: 3000 })
+    .toBeGreaterThan(room.x + room.w - 60);
+  expect((await birdPosition(page))!.x).toBeLessThan(room.x + room.w);
 });
 
 test('without lives the same house starts again with only the savings', async ({ page }) => {

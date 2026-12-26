@@ -15,7 +15,8 @@ const LEDGE_WIDTH = 130;
 const EXIT_SIZE = { w: 110, h: 198 };
 
 export type RoomKind = 'start' | 'empty' | 'normal' | 'bedroom' | 'surprise';
-export type SurpriseKind = 'treasure' | 'life' | 'superpower' | 'bed' | 'seedRain' | 'trap';
+export type SurpriseKind =
+  'treasure' | 'life' | 'superpower' | 'present' | 'bed' | 'seedRain' | 'trap';
 
 export interface Seed extends Point {
   id: string;
@@ -83,11 +84,12 @@ const SHAPES: Record<number, readonly { downstairs: number[]; upstairs: number[]
 };
 
 const SURPRISES: readonly [SurpriseKind, weight: number][] = [
-  ['treasure', 25],
-  ['superpower', 20],
-  ['life', 15],
+  ['treasure', 20],
+  ['present', 20],
+  ['superpower', 15],
+  ['life', 10],
   ['bed', 15],
-  ['seedRain', 15],
+  ['seedRain', 10],
   ['trap', 10],
 ];
 

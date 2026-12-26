@@ -10,6 +10,9 @@ export class Vitals {
   protection = 0;
   private emptyTime = 0;
 
+  /** `flyingCost` is 1 for a normal bird, and less for one that gets tired more slowly. */
+  constructor(private readonly flyingCost = 1) {}
+
   get dead(): boolean {
     return this.lives <= 0;
   }
@@ -47,9 +50,10 @@ export class Vitals {
     }
 
     const flyTime = dt - poweredTime;
-    const timeToEmpty = this.energy / ENERGY.flyDrainPerSecond;
+    const drain = ENERGY.flyDrainPerSecond * this.flyingCost;
+    const timeToEmpty = this.energy / drain;
     if (flyTime < timeToEmpty) {
-      this.energy -= flyTime * ENERGY.flyDrainPerSecond;
+      this.energy -= flyTime * drain;
       return 0;
     }
     this.energy = 0;
@@ -65,10 +69,10 @@ export class Vitals {
   }
 
   /** Pays for a turbo flap; false when the bird is too tired for it. */
-  turbo(): boolean {
+  turbo(cost: number = ENERGY.turboCost): boolean {
     if (this.superpower > 0) return true;
-    if (this.energy < ENERGY.turboCost) return false;
-    this.energy -= ENERGY.turboCost;
+    if (this.energy < cost) return false;
+    this.energy -= cost;
     return true;
   }
 

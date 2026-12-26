@@ -93,6 +93,9 @@ Meestal iets goeds, soms een valstrik:
   - 🧤 **Ovenwantjes** — kookplaat doet je niks
   - 🪖 **Helmpje** — vliegenmepper doet je minder
   - 👟 **Sportschoentjes** — je wordt minder snel moe
+  - 🦸 **Superheldenpak** — **megaturbo**: zit je op de grond of op een kast, dan schiet je met één druk op turbo de hele kamer door. In de lucht blijft het de gewone turbo. De megaturbo kost meer energie.
+- **Passen mag altijd:** tik iets aan en je ziet het op je vogel. Kopen is een tweede knop.
+- **Cadeau in een verrassingskamer:** kleren zonder kracht. Elk huis heeft maar één keer kleren; daarna zitten er zaadjes in.
 
 ### Vogels
 

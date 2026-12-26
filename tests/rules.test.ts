@@ -3,6 +3,7 @@ import {
   ENERGY,
   HIT_PROTECTION_SECONDS,
   LAST_LEVEL,
+  LIGHT_FEET_FACTOR,
   levelConfig,
   SUPERPOWER_SECONDS,
 } from '../src/core/balance';
@@ -82,6 +83,13 @@ describe('Vitals', () => {
     expect(vitals.turbo()).toBe(false);
     vitals.hitByFlyingSeed();
     expect(vitals).toMatchObject({ energy: 0, lives: 3 });
+  });
+
+  it('gets tired more slowly with sneakers', () => {
+    const [normal, sneakers] = [new Vitals(), new Vitals(LIGHT_FEET_FACTOR)];
+    for (const vitals of [normal, sneakers]) vitals.update(20, 'fly');
+    const used = (vitals: Vitals) => ENERGY.max - vitals.energy;
+    expect(used(sneakers)).toBeCloseTo(used(normal) * LIGHT_FEET_FACTOR);
   });
 
   it('does not get tired during the superpower', () => {
@@ -177,8 +185,21 @@ describe('SaveGame', () => {
   it('keeps the bird and seeds of a save from version 1', () => {
     const old = { version: 1, birdName: 'Pip', seed: 9, level: 1, savings: 12 };
     const game = load(memoryStore(JSON.stringify(old)))!;
-    expect(game).toMatchObject({ birdName: 'Pip', seed: 9, savings: 12 });
+    expect(game).toMatchObject({ birdName: 'Pip', seed: 9, savings: 12, atShop: false });
     expect(currentLevel(game)).toBe(1);
+  });
+
+  it('brings players of version 2 who already escaped to the shop', () => {
+    const old = { version: 2, birdName: 'Pip', seed: 9, completed: 2, filmSeen: 3, savings: 12 };
+    const game = load(memoryStore(JSON.stringify(old)))!;
+    expect(game).toMatchObject({ completed: 2, savings: 12, owned: [], worn: {}, atShop: true });
+    expect(load(memoryStore(JSON.stringify({ ...old, completed: 0 })))!.atShop).toBe(false);
+  });
+
+  it('drops unknown clothes but keeps the game', () => {
+    const game = newGame('Pip', 1);
+    const odd = { ...game, owned: ['hat', 'jetpack'], worn: { feet: 'hat', belly: 'jetpack' } };
+    expect(load(memoryStore(JSON.stringify(odd)))).toEqual({ ...game, owned: ['hat'], worn: {} });
   });
 
   it('keeps the game playable when the browser refuses to save', () => {

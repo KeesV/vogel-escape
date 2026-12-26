@@ -1,20 +1,9 @@
 import type Phaser from 'phaser';
 import { FURNITURE } from '../core/furniture';
+import { BIRD_POSES } from './birdArt';
 
 export const FONT = 'Fredoka, "Arial Rounded MT Bold", sans-serif';
 
-const BIRD_POSES = [
-  'up',
-  'mid',
-  'down',
-  'sit',
-  'sleep',
-  'ouch',
-  'tired-up',
-  'tired-mid',
-  'tired-down',
-  'tired-sit',
-];
 const SOUNDS = [
   'flap',
   'plop',
@@ -39,8 +28,10 @@ export function loadAssets(load: Phaser.Loader.LoaderPlugin): void {
   for (const kind of [...Object.keys(FURNITURE), 'exit']) {
     load.image(kind, `furniture/${kind}.webp`);
   }
-  for (const pose of BIRD_POSES) load.svg(`bird-${pose}`, `bird/${pose}.svg`);
-  for (const item of ['seed', 'heart', 'bolt', 'bowl']) load.svg(item, `items/${item}.svg`);
+  // As text, because clothes are added to the drawings.
+  for (const pose of BIRD_POSES) load.text(`bird-${pose}`, `bird/${pose}.svg`);
+  for (const item of ['seed', 'heart', 'bolt', 'bowl', 'present'])
+    load.svg(item, `items/${item}.svg`);
   for (const action of ['walk', 'idle', 'jump']) {
     load.spritesheet(`cat-${action}`, `cat/${action}.webp`, { frameWidth: 256, frameHeight: 224 });
   }

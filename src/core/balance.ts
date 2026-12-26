@@ -7,6 +7,7 @@ export const ENERGY = {
   max: 100,
   flyDrainPerSecond: 3,
   turboCost: 7,
+  megaTurboCost: 14,
   flyingSeedCost: 10,
   perchGainPerSecond: 9,
   /** Sitting only helps a little; a full battery needs a bed. */
@@ -20,6 +21,10 @@ export const HIT_PROTECTION_SECONDS = 2;
 export const SUPERPOWER_SECONDS = 30;
 export const TREASURE_SEEDS = 15;
 export const SEED_RAIN_COUNT = 14;
+/** In a present when there are no clothes in it. */
+export const PRESENT_SEEDS = 10;
+/** Part of the normal energy that flying costs with sneakers on. */
+export const LIGHT_FEET_FACTOR = 0.7;
 
 /** Rooms that are not on the way out, so the player may skip them. */
 export type ExtraRoom = 'bedroom' | 'surprise';

@@ -7,6 +7,7 @@ interface PanelButton {
 }
 
 interface PanelOptions {
+  /** Address of a picture. */
   bird: string;
   title: string;
   text: string;
@@ -29,7 +30,7 @@ export class Panel {
 
   show(options: PanelOptions): void {
     this.root.hidden = false;
-    this.bird.src = `./assets/bird/${options.bird}.svg`;
+    this.bird.src = options.bird;
     this.title.textContent = options.title;
     this.text.textContent = options.text;
     this.help.hidden = !options.help;

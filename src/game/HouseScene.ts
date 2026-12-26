@@ -1,5 +1,12 @@
 import Phaser from 'phaser';
-import { levelConfig, SUPERPOWER_SECONDS } from '../core/balance';
+import {
+  ENERGY,
+  levelConfig,
+  LIGHT_FEET_FACTOR,
+  PRESENT_SEEDS,
+  SUPERPOWER_SECONDS,
+} from '../core/balance';
+import { hasPower } from '../core/clothes';
 import { perchOf } from '../core/furniture';
 import { contains, overlaps, type Rect } from '../core/geometry';
 import {
@@ -10,6 +17,7 @@ import {
   generateHouse,
   hatchInFloor,
   ROWS,
+  WALL,
   type Door,
   type House,
   type Room,
@@ -21,6 +29,7 @@ import { Vitals, type Activity } from '../core/vitals';
 import { wallSegments } from '../core/walls';
 import { FONT } from './assets';
 import type { GameAudio } from './audio';
+import { BIRD_FRAME } from './birdArt';
 import type { Controls } from './controls';
 import { DEPTH, drawDarkness, drawOutside, drawRooms, drawShutter, drawSlot } from './drawHouse';
 import { RoomCat } from './RoomCat';
@@ -33,6 +42,9 @@ const SINK_SPEED = 45;
 const TURBO_SPEED = 680;
 const TURBO_SECONDS = 0.22;
 const TURBO_COOLDOWN = 0.45;
+const MEGA_SPEED = 1500;
+const MEGA_SECONDS = (CELL_W - WALL) / MEGA_SPEED;
+const MEGA_COOLDOWN = 0.9;
 const DROP_SECONDS = 0.25;
 const PERCH = 'perch';
 const DEPOSIT_INTERVAL = 0.11;
@@ -54,6 +66,8 @@ export interface HouseSceneData {
   controls: Controls;
   onHud(state: HudState): void;
   onMessage(text: string): void;
+  /** Opens a present; returns what the bird says, or null when it holds seeds. */
+  onPresent(): string | null;
   onDead(): void;
   onEscaped(seeds: number): void;
 }
@@ -86,6 +100,7 @@ export class HouseScene extends Phaser.Scene {
   private groundedTime = 0;
   private turboTime = 0;
   private turboCooldown = 0;
+  private isMega = false;
   private depositWait = 0;
   private dropTime = 0;
   private wasPressingDown = false;
@@ -110,7 +125,7 @@ export class HouseScene extends Phaser.Scene {
     this.state = 'playing';
     this.groundedTime = this.turboTime = this.turboCooldown = 0;
     this.depositWait = this.messageWait = this.dropTime = 0;
-    this.wasPressingDown = false;
+    this.wasPressingDown = this.isMega = false;
     this.wasTired = this.surpriseSeen = false;
   }
 
@@ -118,7 +133,7 @@ export class HouseScene extends Phaser.Scene {
     const { save, audio } = this.ctx;
     this.house = generateHouse(currentLevel(save), save.seed);
     this.run = new HouseRun(this.house, save.savings);
-    this.vitals = new Vitals();
+    this.vitals = new Vitals(hasPower(save.worn, 'lightFeet') ? LIGHT_FEET_FACTOR : 1);
     const { cat } = levelConfig(this.house.level);
     this.currentRoom = this.house.rooms[0]!;
 
@@ -208,16 +223,17 @@ export class HouseScene extends Phaser.Scene {
     for (const seed of bonusSeeds) {
       this.addSeed(this.add.image(seed.x, seed.y, 'seed'), room.id, seed.id);
     }
-    if (kind !== 'life' && kind !== 'superpower') return;
+    const pickup = {
+      life: { picture: 'heart', take: () => this.takeLife() },
+      superpower: { picture: 'bolt', take: () => this.takeSuperpower() },
+      present: { picture: 'present', take: () => this.takePresent() },
+    }[kind as string];
+    if (!pickup) return;
 
-    const image = this.add.image(item.x, item.y, kind === 'life' ? 'heart' : 'bolt');
+    const image = this.add.image(item.x, item.y, pickup.picture);
     image.setDepth(DEPTH.seed);
     this.tweens.add({ targets: image, y: item.y - 14, yoyo: true, repeat: -1, duration: 700 });
-    this.pickups.push({
-      image,
-      roomId: room.id,
-      take: () => (kind === 'life' ? this.takeLife() : this.takeSuperpower()),
-    });
+    this.pickups.push({ image, roomId: room.id, take: pickup.take });
   }
 
   private takeLife(): boolean {
@@ -236,6 +252,14 @@ export class HouseScene extends Phaser.Scene {
     return true;
   }
 
+  private takePresent(): boolean {
+    this.ctx.audio.play('bonus');
+    const text = this.ctx.onPresent();
+    if (!text) this.run.wallet += PRESENT_SEEDS;
+    this.say(text ?? `In het cadeau zitten ${PRESENT_SEEDS} zaadjes!`, true);
+    return true;
+  }
+
   private addSeed(image: Phaser.GameObjects.Image, roomId: number, id: string): void {
     image.setDisplaySize(22, 26).setDepth(DEPTH.seed);
     this.pickups.push({
@@ -251,7 +275,9 @@ export class HouseScene extends Phaser.Scene {
   private createBird(): void {
     const { x, y } = this.house.spawn;
     this.bird = this.physics.add.sprite(x, y, 'bird-mid').setScale(BIRD_SCALE).setDepth(DEPTH.bird);
-    this.bird.setBodySize(70, 60, false).setOffset(29, 46);
+    // The middle of the bird itself, without the space for hats above it.
+    this.bird.setOrigin(0.5, (56 - BIRD_FRAME.y) / BIRD_FRAME.h);
+    this.bird.setBodySize(70, 60, false).setOffset(29, 46 - BIRD_FRAME.y);
     this.physics.add.collider(this.bird, this.solids, undefined, (_bird, solid) => {
       const isPerch = (solid as Phaser.GameObjects.Zone).name === PERCH;
       return !isPerch || this.dropTime <= 0;
@@ -295,6 +321,7 @@ export class HouseScene extends Phaser.Scene {
 
     this.turboCooldown -= dt;
     this.turboTime -= dt;
+    if (this.isMega) this.checkMegaEnd(body);
     if (controls.takeTurbo() && this.turboCooldown <= 0) this.startTurbo(x, y);
 
     const onGround = body.blocked.down || body.touching.down;
@@ -329,7 +356,48 @@ export class HouseScene extends Phaser.Scene {
     audio.play('flap', 0.3, 0.9 + Math.random() * 0.2);
   }
 
+  /** With the hero suit a turbo from a standstill crosses the whole room. */
+  private startMega(x: number, y: number): boolean {
+    const { save, audio } = this.ctx;
+    if (!hasPower(save.worn, 'megaTurbo') || this.groundedTime <= 0) return false;
+    if (!this.vitals.turbo(ENERGY.megaTurboCost)) return false;
+
+    const { rect } = this.currentRoom;
+    let left = x < 0 || (x === 0 && this.bird.flipX);
+    // Turn around instead of flying into the wall next to the bird.
+    const space = left ? this.bird.x - rect.x : rect.x + rect.w - this.bird.x;
+    if (x === 0 && y >= 0 && space < rect.w / 4) left = !left;
+
+    const up = Math.min(0, y);
+    const sideways =
+      x === 0 && up < 0 ? 0 : left ? -Math.max(Math.abs(x), 0.01) : Math.max(x, 0.01);
+    const length = Math.hypot(sideways, up);
+    this.isMega = true;
+    this.turboTime = MEGA_SECONDS;
+    this.turboCooldown = MEGA_COOLDOWN;
+    this.bird.setFlipX(left);
+    this.bird.setVelocity((sideways / length) * MEGA_SPEED, (up / length) * MEGA_SPEED);
+    audio.play('flap', 1, 0.5);
+    audio.play('bonus', 0.35, 1.5);
+    for (let i = 0; i < 12; i++) this.leaveTrail(i * 40, 0xffd23f);
+    return true;
+  }
+
+  private checkMegaEnd(body: Phaser.Physics.Arcade.Body): void {
+    const { blocked, touching, velocity } = body;
+    const hitWall = [blocked, touching].some((side) => side.left || side.right || side.up);
+    if (!hitWall && this.turboTime > 0) return;
+    this.isMega = false;
+    this.turboTime = 0;
+    velocity.setLength(Math.min(velocity.length(), FLY_SPEED));
+    if (hitWall) {
+      this.ctx.audio.play('slam', 0.25, 1.4);
+      this.cameras.main.shake(120, 0.004);
+    }
+  }
+
   private startTurbo(x: number, y: number): void {
+    if (this.startMega(x, y)) return;
     if (!this.vitals.turbo()) {
       this.ctx.audio.play('refuse', 0.4);
       this.say(`${this.name} is te moe voor een turbo-flap!`);
@@ -344,9 +412,10 @@ export class HouseScene extends Phaser.Scene {
     for (let i = 0; i < 4; i++) this.leaveTrail(i * 50);
   }
 
-  private leaveTrail(delay: number): void {
+  private leaveTrail(delay: number, tint = 0xffffff): void {
     this.time.delayedCall(delay, () => {
       const ghost = this.add.image(this.bird.x, this.bird.y, 'bird-mid').setScale(BIRD_SCALE);
+      ghost.setOrigin(this.bird.originX, this.bird.originY).setTint(tint);
       ghost.setFlipX(this.bird.flipX).setAlpha(0.35).setDepth(DEPTH.cat);
       this.tweens.add({
         targets: ghost,
@@ -372,6 +441,7 @@ export class HouseScene extends Phaser.Scene {
       treasure: 'Verrassing: een schat vol zaadjes!',
       life: 'Verrassing: een extra leven!',
       superpower: 'Verrassing: een superkracht!',
+      present: 'Verrassing: een cadeau!',
       bed: 'Verrassing: een lekker bed!',
       seedRain: 'Zaadjesregen! Ontwijk ze en raap ze daarna op!',
       trap: 'Een valstrik! Pas op voor de kat!',
@@ -414,6 +484,7 @@ export class HouseScene extends Phaser.Scene {
       cat.update(dt, here ? this.bird : null);
       if (!here || !overlaps(birdBox, cat.hitBox) || !this.vitals.hit()) continue;
       this.turboTime = 0;
+      this.isMega = false;
       this.bird.setVelocity(this.bird.x < cat.x ? -320 : 320, -420);
       this.ctx.audio.play('hurt', 0.8);
       this.cameras.main.shake(200, 0.008);
