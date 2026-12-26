@@ -5,6 +5,7 @@ const MESSAGE_SECONDS = 3.2;
 
 export class Hud {
   private readonly root = find('#hud');
+  private readonly level = find('#level');
   private readonly lives = find('#lives');
   private readonly energy = find('#energy');
   private readonly fill = find('#energy .fill');
@@ -25,8 +26,14 @@ export class Hud {
     }
   }
 
-  show(visible: boolean): void {
-    this.root.hidden = !visible;
+  show(level: number): void {
+    this.level.textContent = `Huis ${level}`;
+    this.root.hidden = false;
+    this.message.classList.remove('show');
+  }
+
+  hide(): void {
+    this.root.hidden = true;
     this.message.classList.remove('show');
   }
 

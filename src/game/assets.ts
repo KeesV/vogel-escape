@@ -20,6 +20,7 @@ const SOUNDS = [
   'plop',
   'pickup',
   'door',
+  'slam',
   'win',
   'hurt',
   'tired',

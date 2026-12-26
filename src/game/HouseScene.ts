@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
-import { SUPERPOWER_SECONDS } from '../core/balance';
+import { levelConfig, SUPERPOWER_SECONDS } from '../core/balance';
 import { perchOf } from '../core/furniture';
 import { contains, overlaps, type Rect } from '../core/geometry';
 import {
   CELL_H,
   CELL_W,
-  COLUMNS,
+  columnCount,
   floorY,
   generateHouse,
   hatchInFloor,
@@ -16,7 +16,7 @@ import {
   type SurpriseKind,
 } from '../core/house';
 import { HouseRun } from '../core/houseRun';
-import type { SaveGame } from '../core/saveGame';
+import { currentLevel, type SaveGame } from '../core/saveGame';
 import { Vitals, type Activity } from '../core/vitals';
 import { wallSegments } from '../core/walls';
 import { FONT } from './assets';
@@ -116,9 +116,10 @@ export class HouseScene extends Phaser.Scene {
 
   create(): void {
     const { save, audio } = this.ctx;
-    this.house = generateHouse(save.level, save.seed);
+    this.house = generateHouse(currentLevel(save), save.seed);
     this.run = new HouseRun(this.house, save.savings);
     this.vitals = new Vitals();
+    const { cat } = levelConfig(this.house.level);
     this.currentRoom = this.house.rooms[0]!;
 
     drawOutside(this, this.house);
@@ -126,7 +127,7 @@ export class HouseScene extends Phaser.Scene {
     this.buildSolids();
     this.buildDoors();
     for (const room of this.house.rooms) {
-      if (room.cat) this.cats.push(new RoomCat(this, room, room.cat, audio));
+      if (room.cat) this.cats.push(new RoomCat(this, room, room.cat, cat, audio));
       for (const seed of room.seeds) {
         this.addSeed(this.add.image(seed.x, seed.y, 'seed'), room.id, seed.id);
       }
@@ -267,7 +268,12 @@ export class HouseScene extends Phaser.Scene {
     camera.setBackgroundColor('#a9dcf5');
     // Touch buttons cover the bottom of the screen, so leave room below the house there.
     const ground = this.ctx.controls.touch ? 230 : 90;
-    camera.setBounds(-700, -420, COLUMNS * CELL_W + 1400, ROWS * CELL_H + 420 + ground);
+    camera.setBounds(
+      -700,
+      -420,
+      columnCount(this.house) * CELL_W + 1400,
+      ROWS * CELL_H + 420 + ground,
+    );
     camera.startFollow(this.bird, false, 0.09, 0.09);
     const fit = () => {
       const { width, height } = this.scale;

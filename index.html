@@ -16,6 +16,7 @@
 
       <section id="hud" hidden>
         <div class="stats">
+          <div id="level">Huis 1</div>
           <div id="lives" role="img" aria-label="3 levens"></div>
           <div id="energy" role="meter" aria-label="Energie" aria-valuemin="0" aria-valuemax="100">
             <div class="fill"></div>
@@ -34,6 +35,12 @@
           <img src="./assets/items/seed.svg" alt="" />Inleggen
         </button>
         <button id="turbo" type="button">Turbo</button>
+      </section>
+
+      <section id="film" aria-label="Filmpje" hidden>
+        <video muted playsinline disablepictureinpicture preload="auto"></video>
+        <button id="film-start" type="button" hidden>Speel het filmpje</button>
+        <button id="film-skip" type="button">Overslaan</button>
       </section>
 
       <section id="panel">

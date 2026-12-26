@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { CAT, Cat } from '../core/cat';
+import { CAT, Cat, type CatSettings } from '../core/cat';
 import type { Rect } from '../core/geometry';
 import { floorY, type Room } from '../core/house';
 import type { GameAudio } from './audio';
@@ -19,9 +19,10 @@ export class RoomCat {
     scene: Phaser.Scene,
     readonly room: Room,
     range: { minX: number; maxX: number },
+    settings: CatSettings,
     private readonly audio: GameAudio,
   ) {
-    this.cat = new Cat(range.minX, range.maxX);
+    this.cat = new Cat(range.minX, range.maxX, settings);
     this.floor = floorY(room);
     this.sprite = scene.add.sprite(0, 0, 'cat-walk').setOrigin(0.5, 0.97).setScale(SCALE);
     this.sprite.setDepth(DEPTH.cat);

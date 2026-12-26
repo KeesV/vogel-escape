@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type Phaser from 'phaser';
+import { LAST_LEVEL } from '../src/core/balance';
 import type { HouseScene } from '../src/game/HouseScene';
 
 declare global {
@@ -11,10 +12,12 @@ declare global {
 
 const energy = (page: Page) => page.locator('#energy');
 
-async function startGame(page: Page): Promise<void> {
-  await page.goto('/?debug&seed=7');
+/** Starts a new game in a fixed house and skips the film. */
+async function startGame(page: Page, level = 1, seed = 7): Promise<void> {
+  await page.goto(`/?debug&seed=${seed}&level=${level}`);
   await page.getByLabel('Hoe heet jouw vogel?').fill('Pip');
   await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
   await expect(page.locator('#hud')).toBeVisible();
   await expect.poll(() => birdPosition(page)).not.toBeNull();
 }
@@ -43,6 +46,20 @@ const doorIsOpen = (page: Page, doorId: string) =>
     return run.isDoorOpen(run.house.doors.find((d) => d.id === id)!);
   }, doorId);
 
+/** Opens the big door, flies out and returns the number of seeds that are left. */
+async function escape(page: Page): Promise<number> {
+  await sitAtDoor(page, 'exit');
+  await page.keyboard.down('e');
+  await expect.poll(() => doorIsOpen(page, 'exit')).toBe(true);
+  await page.keyboard.up('e');
+  return page.evaluate(() => {
+    const { run, bird } = window.vogelEscape.scene.getScene<HouseScene>('house');
+    const { opening } = run.house.doors.find((d) => d.to === null)!;
+    bird.body!.reset(opening.x + opening.w / 2, opening.y + 60);
+    return run.wallet;
+  });
+}
+
 test('the bird flies with the arrow keys and gets tired', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -66,23 +83,53 @@ test('holding E pays for a door and opens it', async ({ page }) => {
   await page.keyboard.up('e');
 });
 
-test('escaping through the big door keeps the seeds that are left', async ({ page }) => {
+test('escaping leads to the next house, also after closing the page', async ({ page }) => {
   await startGame(page);
-  await sitAtDoor(page, 'exit');
-  await page.keyboard.down('e');
-  await expect.poll(() => doorIsOpen(page, 'exit')).toBe(true);
-  await page.keyboard.up('e');
-
-  const left = await page.evaluate(() => {
-    const { run, bird } = window.vogelEscape.scene.getScene<HouseScene>('house');
-    const { opening } = run.house.doors.find((d) => d.to === null)!;
-    bird.body!.reset(opening.x + opening.w / 2, opening.y + 60);
-    return run.wallet;
-  });
+  await expect(page.locator('#level')).toHaveText('Huis 1');
+  const left = await escape(page);
   await expect(page.getByRole('heading', { name: 'Pip is ontsnapt!' })).toBeVisible();
 
   await page.reload();
-  await expect(page.getByText(`${left} zaadjes in de spaarpot`)).toBeVisible();
+  await expect(page.getByText(`huis 2 en heeft ${left} zaadjes in de spaarpot`)).toBeVisible();
+  await page.getByRole('button', { name: 'Speel verder als Pip' }).click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await expect(page.locator('#level')).toHaveText('Huis 2');
+  await expect(page.locator('#seeds b')).toHaveText(String(left));
+});
+
+test('the last house can be played again', async ({ page }) => {
+  await startGame(page, LAST_LEVEL);
+  await escape(page);
+  await expect(page.getByRole('heading', { name: 'Alle huizen gehaald!' })).toBeVisible();
+  await page.getByRole('button', { name: `Speel huis ${LAST_LEVEL} nog een keer` }).click();
+  // Without the film, because that was already shown.
+  await expect(page.locator('#hud')).toBeVisible();
+  await expect(page.locator('#level')).toHaveText(`Huis ${LAST_LEVEL}`);
+});
+
+test('the film plays once and then the house starts', async ({ page }) => {
+  await page.goto('/?debug&seed=7');
+  await page.getByLabel('Hoe heet jouw vogel?').fill('Pip');
+  await page.getByRole('button', { name: 'Start' }).click();
+  const video = page.locator('#film video');
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
+    .toBeGreaterThan(1);
+  await expect(page.locator('#hud')).toBeHidden();
+  await expect(page.locator('#hud')).toBeVisible();
+  await expect(page.locator('#film')).toBeHidden();
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Speel verder als Pip' }).click();
+  await expect(page.locator('#hud')).toBeVisible();
+});
+
+test('the game starts without the film when that does not load', async ({ page }) => {
+  await page.route('**/film/*.mp4', (route) => route.abort());
+  await page.goto('/?debug&seed=7');
+  await page.getByLabel('Hoe heet jouw vogel?').fill('Pip');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.locator('#hud')).toBeVisible();
 });
 
 test('without lives the same house starts again with only the savings', async ({ page }) => {
@@ -119,10 +166,11 @@ test.describe('on a large iPad', () => {
 
   test('stays within the memory Safari allows, also at a closed hatch', async ({ page }) => {
     await page.addInitScript(trackGpuMemory);
-    await startGame(page);
+    // This house has a hatch in the floor of the first room.
+    await startGame(page, 1, 15);
     const hatch = await page.evaluate(() => {
       const { run, bird } = window.vogelEscape.scene.getScene<HouseScene>('house');
-      const { opening } = run.house.doors.find((d) => d.direction === 'down')!;
+      const { opening } = run.house.doors.find((d) => d.to !== null && d.direction === 'down')!;
       bird.body!.reset(opening.x + opening.w / 2, opening.y - 100);
       return opening;
     });

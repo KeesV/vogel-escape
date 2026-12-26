@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { START_SEEDS } from '../src/core/balance';
+import { LAST_LEVEL, levelConfig, START_SEEDS } from '../src/core/balance';
 import { furnitureSpec } from '../src/core/furniture';
 import { contains, overlaps } from '../src/core/geometry';
 import { exitPath, floorY, generateHouse, type House } from '../src/core/house';
 import { HouseRun } from '../src/core/houseRun';
 import { Rng } from '../src/core/rng';
 
-const SEEDS = Array.from({ length: 2000 }, (_, i) => (i * 2654435761) >>> 0);
+const SEEDS = Array.from({ length: 600 }, (_, i) => (i * 2654435761) >>> 0);
 
 function collectOpenRooms(run: HouseRun): void {
   for (const room of run.house.rooms) {
@@ -15,32 +15,36 @@ function collectOpenRooms(run: HouseRun): void {
 }
 
 function forEachHouse(check: (house: House) => void): void {
-  for (const seed of SEEDS) check(generateHouse(1, seed));
+  for (let level = 1; level <= LAST_LEVEL; level++) {
+    for (const seed of SEEDS) check(generateHouse(level, seed));
+  }
 }
 
 describe('generateHouse', { timeout: 20_000 }, () => {
   it('always gives the same house for the same seed and different ones otherwise', () => {
     expect(generateHouse(1, 42)).toEqual(generateHouse(1, 42));
     expect(generateHouse(1, 42)).not.toEqual(generateHouse(1, 43));
+    expect(generateHouse(4, 42).rooms).not.toEqual(generateHouse(5, 42).rooms);
   });
 
-  it('has one of each room, and the empty room is really empty', () => {
+  it('has the rooms of its level, and the empty room is really empty', () => {
     forEachHouse((house) => {
       expect(house.rooms.map((r) => r.kind).sort()).toEqual(
-        ['bedroom', 'empty', 'normal', 'start', 'surprise'].sort(),
+        ['empty', 'normal', 'start', ...levelConfig(house.level).extras].sort(),
       );
       const empty = house.rooms.find((r) => r.kind === 'empty')!;
       expect(empty).toMatchObject({ furniture: [], seeds: [] });
       expect(empty.cat).toBeUndefined();
-      const bedroom = house.rooms.find((r) => r.kind === 'bedroom')!;
-      expect(bedroom.furniture.some((f) => f.kind === 'bed')).toBe(true);
+      const bedroom = house.rooms.find((r) => r.kind === 'bedroom');
+      if (bedroom) expect(bedroom.furniture.some((f) => f.kind === 'bed')).toBe(true);
     });
   });
 
   it('puts the promised contents in the surprise room', () => {
     const seen = new Set<string>();
     forEachHouse((house) => {
-      const room = house.rooms.find((r) => r.surprise)!;
+      const room = house.rooms.find((r) => r.surprise);
+      if (!room) return;
       const { kind, bonusSeeds } = room.surprise!;
       seen.add(kind);
       expect(bonusSeeds.length > 0).toBe(kind === 'treasure');
@@ -83,7 +87,13 @@ describe('generateHouse', { timeout: 20_000 }, () => {
     });
   });
 
-  it('can be escaped even without savings, but not with every room bought', () => {
+  it('finds room for all seeds, also in the rare houses with little furniture', () => {
+    for (let seed = 0; seed < 5000; seed++) {
+      expect(() => generateHouse(LAST_LEVEL, (seed * 2654435761) >>> 0)).not.toThrow();
+    }
+  });
+
+  it('can be escaped even without savings', () => {
     forEachHouse((house) => {
       const run = new HouseRun(house, 0);
       for (const door of exitPath(house)) {
@@ -92,18 +102,32 @@ describe('generateHouse', { timeout: 20_000 }, () => {
           expect(run.deposit(door)).toMatch(/deposited|opened/);
         }
       }
+    });
+  });
+
+  it('has enough seeds for any extra room, but makes the player choose between two', () => {
+    forEachHouse((house) => {
+      const path = exitPath(house);
+      const extras = house.doors.filter((d) => !path.includes(d));
+      const total = (doors: { price: number }[]) => doors.reduce((sum, d) => sum + d.price, 0);
+      const seedsOnPath = house.rooms
+        .filter((r) => path.some((d) => d.from === r.id))
+        .reduce((sum, r) => sum + r.seeds.length, START_SEEDS);
+      for (const extra of extras) {
+        expect(seedsOnPath).toBeGreaterThanOrEqual(total(path) + extra.price);
+      }
+      if (extras.length < 2) return;
       const everySeed = house.rooms.reduce((sum, r) => sum + r.seeds.length, START_SEEDS);
-      const everyDoor = house.doors.reduce((sum, d) => sum + d.price, 0);
-      expect(everySeed).toBeLessThan(everyDoor);
+      expect(everySeed).toBeLessThan(total(house.doors));
     });
   });
 });
 
 describe('HouseRun', { timeout: 20_000 }, () => {
   it('never lets the player get stuck, whatever they buy first', () => {
-    for (const seed of SEEDS) {
-      const run = new HouseRun(generateHouse(1, seed), START_SEEDS);
-      const rng = new Rng(seed);
+    forEachHouse((house) => {
+      const run = new HouseRun(house, START_SEEDS);
+      const rng = new Rng(house.seed);
       const reachable = () => run.house.doors.filter((d) => run.isRoomOpen(d.from));
       // One `expect` per house: a million of them makes this test too slow for CI.
       let stuckAt = -1;
@@ -118,7 +142,7 @@ describe('HouseRun', { timeout: 20_000 }, () => {
         while (!run.isDoorOpen(door)) expect(run.deposit(door)).not.toBe('noSeeds');
       }
       expect(run.isDoorOpen(run.house.doors.at(-1)!)).toBe(true);
-    }
+    });
   });
 
   it('remembers partial payments and opens at the full price', () => {

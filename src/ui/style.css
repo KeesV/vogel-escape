@@ -35,6 +35,7 @@ body,
 
 #game,
 #hud,
+#film,
 #panel {
   position: absolute;
   inset: 0;
@@ -155,6 +156,18 @@ input:focus-visible {
   text-shadow:
     0 0 4px var(--ink),
     0 0 2px var(--ink);
+}
+
+#level {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  padding: 0 14px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--cream);
+  background: var(--ink);
+  border-radius: 12px;
 }
 
 #seeds {
@@ -299,6 +312,32 @@ kbd {
 #deposit img {
   height: 34px;
   pointer-events: none;
+}
+
+/* --- Film --- */
+
+#film {
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+}
+
+#film video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+#film-start {
+  position: absolute;
+  font-size: 24px;
+  padding: 16px 32px;
+}
+
+#film-skip {
+  position: absolute;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
 }
 
 /* --- Menus --- */

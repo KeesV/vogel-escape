@@ -1,17 +1,23 @@
 import type { Point } from './geometry';
 
 export const CAT = {
-  walkSpeed: 70,
-  sightX: 230,
   /** Birds higher than this above the floor are left alone. */
   sightY: 235,
-  crouchSeconds: 0.55,
   jumpSeconds: 0.75,
   jumpHeight: 120,
   jumpReach: 200,
-  restSeconds: 1.4,
   height: 92,
 } as const;
+
+/** What makes a cat easy or hard; differs per level. */
+export interface CatSettings {
+  walkSpeed: number;
+  /** How far away it notices a bird. */
+  sight: number;
+  /** How long it warns before it jumps. */
+  crouchSeconds: number;
+  restSeconds: number;
+}
 
 export type CatMode = 'walk' | 'crouch' | 'jump' | 'rest';
 
@@ -29,6 +35,7 @@ export class Cat {
   constructor(
     private readonly minX: number,
     private readonly maxX: number,
+    private readonly settings: CatSettings,
   ) {
     this.x = (minX + maxX) / 2;
   }
@@ -39,14 +46,14 @@ export class Cat {
     switch (this.mode) {
       case 'walk':
         this.walk(dt);
-        if (bird && Math.abs(bird.x - this.x) < CAT.sightX && bird.y < CAT.sightY) {
+        if (bird && Math.abs(bird.x - this.x) < this.settings.sight && bird.y < CAT.sightY) {
           this.facing = bird.x < this.x ? -1 : 1;
           this.jumpTo = this.clampJump(bird.x);
           this.switchTo('crouch');
         }
         break;
       case 'crouch':
-        if (this.time >= CAT.crouchSeconds) {
+        if (this.time >= this.settings.crouchSeconds) {
           this.jumpFrom = this.x;
           this.switchTo('jump');
         }
@@ -59,12 +66,12 @@ export class Cat {
         break;
       }
       case 'rest':
-        if (this.time >= CAT.restSeconds) this.switchTo('walk');
+        if (this.time >= this.settings.restSeconds) this.switchTo('walk');
     }
   }
 
   private walk(dt: number): void {
-    this.x += this.facing * CAT.walkSpeed * dt;
+    this.x += this.facing * this.settings.walkSpeed * dt;
     if (this.x >= this.maxX) this.facing = -1;
     if (this.x <= this.minX) this.facing = 1;
     this.x = Math.min(this.maxX, Math.max(this.minX, this.x));

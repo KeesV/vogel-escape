@@ -1,8 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { ENERGY, HIT_PROTECTION_SECONDS, SUPERPOWER_SECONDS } from '../src/core/balance';
+import {
+  ENERGY,
+  HIT_PROTECTION_SECONDS,
+  LAST_LEVEL,
+  levelConfig,
+  SUPERPOWER_SECONDS,
+} from '../src/core/balance';
 import { CAT, Cat } from '../src/core/cat';
 import { LEDGE_HEIGHT } from '../src/core/house';
-import { cleanName, load, newGame, save, SAVE_KEY, type Store } from '../src/core/saveGame';
+import {
+  cleanName,
+  currentLevel,
+  escaped,
+  hasEscapedAll,
+  load,
+  newGame,
+  save,
+  SAVE_KEY,
+  type Store,
+} from '../src/core/saveGame';
 import { Vitals } from '../src/core/vitals';
 
 function emptyVitals(): Vitals {
@@ -88,7 +104,7 @@ describe('Vitals', () => {
 
 describe('Cat', () => {
   function watch(bird: { x: number; y: number } | null) {
-    const cat = new Cat(0, 700);
+    const cat = new Cat(0, 700, levelConfig(LAST_LEVEL).cat);
     const modes = new Set<string>();
     let top = 0;
     for (let i = 0; i < 600; i++) {
@@ -139,11 +155,30 @@ describe('SaveGame', () => {
       '[]',
       { ...game, version: 99 },
       { ...game, savings: -1 },
-      { ...game, level: 2 },
+      { ...game, completed: 1.5 },
     ];
     for (const data of bad) {
       expect(load(memoryStore(typeof data === 'string' ? data : JSON.stringify(data)))).toBeNull();
     }
+  });
+
+  it('goes to the next house after an escape and stays in the last one', () => {
+    let game = newGame('Pip', 1);
+    const visited: number[] = [];
+    for (let i = 0; i <= LAST_LEVEL; i++) {
+      visited.push(currentLevel(game));
+      expect(hasEscapedAll(game)).toBe(i >= LAST_LEVEL);
+      game = escaped(game, i);
+    }
+    expect(visited).toEqual([1, 2, 3, 4, 5, 5]);
+    expect(game).toMatchObject({ seed: 1, savings: LAST_LEVEL });
+  });
+
+  it('keeps the bird and seeds of a save from version 1', () => {
+    const old = { version: 1, birdName: 'Pip', seed: 9, level: 1, savings: 12 };
+    const game = load(memoryStore(JSON.stringify(old)))!;
+    expect(game).toMatchObject({ birdName: 'Pip', seed: 9, savings: 12 });
+    expect(currentLevel(game)).toBe(1);
   });
 
   it('keeps the game playable when the browser refuses to save', () => {

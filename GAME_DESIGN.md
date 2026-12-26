@@ -6,7 +6,7 @@ Bedacht door **Lucas** (gameplay & idee) en **Kees** (techniek), samen met **de 
 
 ## 1. Het verhaal
 
-- Elk level begint met een **filmpje**: de vogel vliegt vrolijk rond, ziet door een open raam **iets lekkers** (koekje, appeltaart, zak zonnebloempitten…), vliegt naar binnen en — **BAM!** — het raam valt dicht (iemand vindt het te koud, of het valt gewoon dicht).
+- Elk level begint met een **filmpje**: de vogel vliegt vrolijk rond, ziet door een open raam **iets lekkers** (koekje, appeltaart, zonnebloempitten, kaas of pannenkoek), vliegt naar binnen en — **BAM!** — het raam valt dicht (iemand vindt het te koud, of het valt gewoon dicht).
 - De vogel moet uit het huis **ontsnappen**.
 - Na het ontsnappen vliegt hij in een filmpje naar het volgende huis (= volgende level).
 - Er zijn **30 levels**.
@@ -75,7 +75,7 @@ Meestal iets goeds, soms een valstrik:
 - Bij elke deur zit een **vakje**. Je gaat erbij zitten en houdt een knop ingedrukt: de zaadjes gaan er **één voor één** in (*plop plop plop*). Op het vakje staat een teller, bijv. **12 / 20**.
 - Je mag een **deel** inleggen en later terugkomen.
 - Als het vakje vol is, gaat de deur open.
-- **Nooit vastlopen:** elk huis bevat altijd genoeg zaadjes om de uitgang te bereiken, plus wat extra kamers — maar niet genoeg voor álle kamers. Je moet dus kiezen.
+- **Nooit vastlopen:** elk huis bevat altijd genoeg zaadjes om de uitgang te bereiken, plus wat extra kamers — maar niet genoeg voor álle kamers. Je moet dus kiezen. (In de huizen met maar één extra kamer, level 1 en 2, kan het wel als je alles vindt.)
   - Een bakje bij een **extra** kamer weigert zaadjes die je nog nodig hebt voor de weg naar de grote deur. Zo kun je echt nooit vastlopen.
 - **Spaarpot:** overgebleven zaadjes neem je mee naar de shop en het volgende huis.
 - Bij het begin van het spel krijg je **startzaadjes**.
@@ -188,5 +188,4 @@ Het is **één game die steeds groter wordt**. Elke versie is dezelfde game, maa
 
 - Exacte getallen: energieverbruik, prijzen van kamers, kleren en vogels, aantal startzaadjes, duur van superkracht.
 - Kans per soort verrassing in een verrassingskamer.
-- Welke lekkere dingen er per level in het beginfilmpje zitten.
 - Besturing op touchscreen (plek en grootte van joystick en turbo-knop).

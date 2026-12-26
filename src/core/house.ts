@@ -1,4 +1,4 @@
-import { levelConfig, START_SEEDS, TREASURE_SEEDS } from './balance';
+import { levelConfig, START_SEEDS, TREASURE_SEEDS, type LevelConfig } from './balance';
 import { furnitureSpec, perchOf, type Furniture, type FurnitureKind } from './furniture';
 import { contains, overlaps, type Point, type Rect } from './geometry';
 import { Rng } from './rng';
@@ -6,7 +6,6 @@ import { Rng } from './rng';
 export const CELL_W = 800;
 export const CELL_H = 480;
 export const WALL = 28;
-export const COLUMNS = 3;
 export const ROWS = 2;
 /** Height of the door ledges above the floor; the cat cannot jump this high. */
 export const LEDGE_HEIGHT = 250;
@@ -66,8 +65,22 @@ interface Plan {
   links: [from: number, to: number][];
 }
 
-const KINDS: readonly RoomKind[] = ['start', 'empty', 'normal', 'bedroom', 'surprise'];
-const [START, EMPTY, NORMAL, BEDROOM, SURPRISE] = [0, 1, 2, 3, 4] as const;
+/** The way out always runs from the start through an empty room to the big door. */
+const WAY_OUT: readonly RoomKind[] = ['start', 'empty', 'normal'];
+const [START, EMPTY, NORMAL] = [0, 1, 2] as const;
+
+/** Columns that have a room downstairs and upstairs, per number of rooms. */
+const SHAPES: Record<number, readonly { downstairs: number[]; upstairs: number[] }[]> = {
+  4: [
+    { downstairs: [0, 1], upstairs: [0, 1] },
+    { downstairs: [0, 1, 2], upstairs: [0] },
+    { downstairs: [0, 1, 2], upstairs: [2] },
+  ],
+  5: [
+    { downstairs: [0, 1, 2], upstairs: [0, 1] },
+    { downstairs: [0, 1, 2], upstairs: [1, 2] },
+  ],
+};
 
 const SURPRISES: readonly [SurpriseKind, weight: number][] = [
   ['treasure', 25],
@@ -95,10 +108,16 @@ export function floorY(room: Room): number {
   return room.rect.y + room.rect.h;
 }
 
+/** Number of rooms next to each other downstairs. */
+export function columnCount(house: House): number {
+  return Math.max(...house.rooms.map((r) => r.column)) + 1;
+}
+
 export function generateHouse(level: number, seed: number): House {
   const config = levelConfig(level);
-  const rng = new Rng(seed);
-  const plan = makePlan(rng);
+  const rng = new Rng(Math.imul(seed ^ Math.imul(level, 0x9e3779b1), 0x85ebca6b));
+  const kinds = [...WAY_OUT, ...config.extras];
+  const plan = makePlan(kinds.length, rng);
 
   const roomPrice = rng.int(...config.roomPrice);
   const surprisePrice = roomPrice + config.surpriseSurcharge;
@@ -106,7 +125,7 @@ export function generateHouse(level: number, seed: number): House {
 
   const rooms = plan.cells.map((cell, id): Room => ({
     id,
-    kind: KINDS[id]!,
+    kind: kinds[id]!,
     ...cell,
     rect: {
       x: cell.column * CELL_W + WALL / 2,
@@ -119,29 +138,46 @@ export function generateHouse(level: number, seed: number): House {
   }));
 
   const doors = plan.links.map(([from, to]) =>
-    makeDoor(rooms[from]!, rooms[to]!, to === SURPRISE ? surprisePrice : roomPrice, rng),
+    makeDoor(rooms[from]!, rooms[to]!, kinds[to] === 'surprise' ? surprisePrice : roomPrice, rng),
   );
   doors.push(makeExit(rooms[NORMAL]!, doors, exitPrice, rng));
 
-  // The house holds enough for the way out plus one extra room, never for everything.
+  const spawn = furnishStart(rooms[START]!, doors, config, rng);
+  furnishNormal(rooms[NORMAL]!, doors, config, rng);
+  const extraPrices: number[] = [];
+  for (const room of rooms.slice(WAY_OUT.length)) {
+    extraPrices.push(doors.find((d) => d.to === room.id)!.price);
+    if (room.kind === 'surprise') fillSurprise(room, doors, rng);
+    else {
+      furnishBedroom(room, doors, rng);
+      scatterSeeds(room, seedSpots(room, doors, rng), config.bedroomSeeds);
+    }
+  }
+
   const pathCost = 2 * roomPrice + exitPrice;
-  const spare = rng.int(
-    surprisePrice - START_SEEDS,
-    surprisePrice + roomPrice - config.bedroomSeeds - START_SEEDS - 1,
+  const seedsOnPath = pathCost + spareSeeds(extraPrices, config.bedroomSeeds, rng);
+  const startSpots = seedSpots(rooms[START]!, doors, rng);
+  const normalSpots = seedSpots(rooms[NORMAL]!, doors, rng);
+  // Half in each room, unless one of them is too full for that.
+  const startSeeds = Math.min(
+    Math.max(Math.ceil(seedsOnPath / 2), seedsOnPath - normalSpots.length),
+    startSpots.length,
   );
-  const seedsOnPath = pathCost + spare;
-  const startSeeds = Math.ceil(seedsOnPath / 2);
-
-  const spawn = furnishStart(rooms[START]!, doors, rng);
-  furnishNormal(rooms[NORMAL]!, doors, rng);
-  furnishBedroom(rooms[BEDROOM]!, doors, rng);
-  fillSurprise(rooms[SURPRISE]!, doors, rng);
-
-  scatterSeeds(rooms[START]!, startSeeds, doors, rng);
-  scatterSeeds(rooms[NORMAL]!, seedsOnPath - startSeeds, doors, rng);
-  scatterSeeds(rooms[BEDROOM]!, config.bedroomSeeds, doors, rng);
+  scatterSeeds(rooms[START]!, startSpots, startSeeds);
+  scatterSeeds(rooms[NORMAL]!, normalSpots, seedsOnPath - startSeeds);
 
   return { level, seed, rooms, doors, spawn };
+}
+
+/**
+ * Seeds on top of what the way out costs. Always enough for the most expensive extra room, but
+ * with two extra rooms never enough for both, so there is something to choose.
+ */
+function spareSeeds(extraPrices: number[], bedroomSeeds: number, rng: Rng): number {
+  const enoughForOne = Math.max(...extraPrices) - START_SEEDS;
+  if (extraPrices.length === 1) return enoughForOne + rng.int(2, 5);
+  const enoughForAll = extraPrices.reduce((sum, price) => sum + price, 0) - START_SEEDS;
+  return rng.int(enoughForOne, enoughForAll - bedroomSeeds - 1);
 }
 
 /** Doors from the start room to the way out, in order. */
@@ -156,35 +192,34 @@ export function exitPath(house: House): Door[] {
   return path;
 }
 
-function makePlan(rng: Rng): Plan {
-  const missingColumn = rng.pick([0, COLUMNS - 1]);
-  const cells: Cell[] = [];
-  for (let row = 0; row < ROWS; row++) {
-    for (let column = 0; column < COLUMNS; column++) {
-      if (row > 0 || column !== missingColumn) cells.push({ column, row });
-    }
-  }
+function makePlan(roomCount: number, rng: Rng): Plan {
+  const { downstairs, upstairs } = rng.pick(SHAPES[roomCount]!);
+  const cells: Cell[] = [
+    ...upstairs.map((column) => ({ column, row: 0 })),
+    ...downstairs.map((column) => ({ column, row: 1 })),
+  ];
+  const extras = cells.slice(WAY_OUT.length).map((_, i) => WAY_OUT.length + i);
 
   const plans: Plan[] = [];
   for (const order of permutations(cells)) {
     const touches = (a: number, b: number) => areNeighbours(order[a]!, order[b]!);
     if (!touches(START, EMPTY) || !touches(EMPTY, NORMAL)) continue;
-    const parents = [START, EMPTY, NORMAL];
-    for (const bedroomParent of parents) {
-      for (const surpriseParent of parents) {
-        if (!touches(bedroomParent, BEDROOM) || !touches(surpriseParent, SURPRISE)) continue;
-        // There is something to choose from the very first room.
-        if (bedroomParent !== START && surpriseParent !== START) continue;
-        plans.push({
-          cells: order,
-          links: [
-            [START, EMPTY],
-            [EMPTY, NORMAL],
-            [bedroomParent, BEDROOM],
-            [surpriseParent, SURPRISE],
-          ],
-        });
-      }
+    let options: Plan['links'][] = [
+      [
+        [START, EMPTY],
+        [EMPTY, NORMAL],
+      ],
+    ];
+    for (const extra of extras) {
+      const parents = [START, EMPTY, NORMAL].filter((parent) => touches(parent, extra));
+      options = options.flatMap((links) =>
+        parents.map((parent): Plan['links'] => [...links, [parent, extra]]),
+      );
+    }
+    for (const links of options) {
+      // There is something to choose from the very first room.
+      const choices = links.filter(([from]) => from === START).length;
+      if (choices > 1) plans.push({ cells: order, links });
     }
   }
   return rng.pick(plans);
@@ -350,9 +385,9 @@ function decorate(room: Room, doors: Door[], amount: number, rng: Rng): void {
   }
 }
 
-function furnishStart(room: Room, doors: Door[], rng: Rng): Point {
+function furnishStart(room: Room, doors: Door[], { furniture }: LevelConfig, rng: Rng): Point {
   const window = placeOnWall(room, doors, 'window', [320, 370], 16, rng);
-  placeOnFloor(room, doors, rng.shuffle(FLOOR_ITEMS).slice(0, 5), rng);
+  placeOnFloor(room, doors, rng.shuffle(FLOOR_ITEMS).slice(0, furniture.start), rng);
   placeOnWall(room, doors, 'shelf', [200, 330], 45, rng);
   decorate(room, doors, 1, rng);
   return window
@@ -360,11 +395,12 @@ function furnishStart(room: Room, doors: Door[], rng: Rng): Point {
     : { x: room.rect.x + room.rect.w / 2, y: room.rect.y + 110 };
 }
 
-function furnishNormal(room: Room, doors: Door[], rng: Rng): void {
+function furnishNormal(room: Room, doors: Door[], { furniture }: LevelConfig, rng: Rng): void {
   room.cat = catRange(room, doors);
-  placeOnFloor(room, doors, rng.shuffle(FLOOR_ITEMS).slice(0, 4), rng);
-  placeOnWall(room, doors, 'shelf', [270, 345], 40, rng);
-  placeOnWall(room, doors, 'shelf', [270, 345], 40, rng);
+  placeOnFloor(room, doors, rng.shuffle(FLOOR_ITEMS).slice(0, furniture.normal), rng);
+  for (let i = 0; i < furniture.shelves; i++) {
+    placeOnWall(room, doors, 'shelf', [270, 345], 40, rng);
+  }
   decorate(room, doors, 1, rng);
 }
 
@@ -425,8 +461,7 @@ function seedSpots(room: Room, doors: Door[], rng: Rng): Point[] {
   return rng.shuffle(free);
 }
 
-function scatterSeeds(room: Room, amount: number, doors: Door[], rng: Rng): void {
-  const spots = seedSpots(room, doors, rng);
+function scatterSeeds(room: Room, spots: Point[], amount: number): void {
   if (spots.length < amount) throw new Error(`Room ${room.id} has no space for ${amount} seeds`);
   room.seeds = spots.slice(0, amount).map((spot, i) => ({ id: `seed-${room.id}-${i}`, ...spot }));
 }

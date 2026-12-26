@@ -15,8 +15,8 @@ Lucas en Kees mogen alles nog omgooien.
 | Versie | Naam                   | Wat komt erbij?                                      | Levels |
 | ------ | ---------------------- | ---------------------------------------------------- | ------ |
 | ✅ 1   | Het eerste huis        | mus, 5 kamers, zaadjes, energie, levens, kat         | 1      |
-| 👉 2   | Op reis                | echte levels en het filmpje met het raam             | 1–5    |
-| 3      | De shop                | shop, mooie kleren, sportschoentjes                  | 1–5    |
+| ✅ 2   | Op reis                | echte levels en het filmpje met het raam             | 1–5    |
+| 👉 3   | De shop                | shop, mooie kleren, sportschoentjes                  | 1–5    |
 | 4      | De hete keuken         | grotere huizen, kookplaat en open haard, ovenwantjes | 1–12   |
 | 5      | Nieuwe vogels          | eend en adelaar                                      | 1–12   |
 | 6      | Herrie!                | speaker, koptelefoon, bank                           | 1–20   |
@@ -24,7 +24,7 @@ Lucas en Kees mogen alles nog omgooien.
 | 8      | Gekke vogels           | flamingo, reiger, geheime winkel                     | 1–29   |
 | 9      | Het allergrootste huis | level 30 en het eindfilmpje                          | 1–30   |
 
-## 👉 Versie 2: Op reis
+## ✅ Versie 2: Op reis
 
 Van één huis naar een echte reis. Dit komt eerst, omdat alles hierna levels nodig heeft.
 
@@ -39,11 +39,11 @@ We bouwen het in drie stappen, die elk apart online kunnen:
 **Klaar als:** je van huis 1 tot en met huis 5 kunt komen, en na het sluiten van de pagina verdergaat in
 het goede huis.
 
-**Voor Kees:** de generator en `SaveGame` kennen nu alleen level 1, en elke ontsnapping kiest een nieuwe
-seed. Dat wordt één seed per spel met een oplopend level, zoals in het ontwerp. Oude spaarbestanden worden
-omgezet, zodat niemand zijn vogel en zaadjes kwijtraakt.
+**Zo is het geworden:** na huis 5 kun je dat huis opnieuw spelen om zaadjes te sparen. Komen er in een
+nieuwe versie huizen bij, dan ga je vanzelf door naar huis 6. In huis 1 zit alleen een slaapkamer als extra
+kamer en in huis 2 alleen een verrassingskamer. Vanaf huis 3 zijn ze er allebei.
 
-## Versie 3: De shop
+## 👉 Versie 3: De shop
 
 Nu krijgen overgebleven zaadjes een doel.
 
@@ -116,8 +116,6 @@ huis.
 
 | Vóór versie | Voor wie | Vraag                                                                             | Voorstel van de Bedenker                                         |
 | ----------- | -------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| 2           | Lucas    | Wat gebeurt er na huis 5, zolang huis 6 er nog niet is?                           | Je mag huis 5 opnieuw spelen en zaadjes sparen                   |
-| 2           | Lucas    | Welke lekkere dingen ziet de vogel?                                               | Koekje, appeltaart, zonnebloempitten, kaas en pannenkoek         |
 | 3           | Lucas    | Hoeveel kleren mag je tegelijk aan?                                               | Eén ding op je hoofd, één om je nek en één aan je poten          |
 | 6           | Lucas    | Je kunt nooit vastlopen, dus waar is lenen voor?                                  | Voor extra kamers en voor spullen in de shop                     |
 | 7           | Lucas    | Een klap kost precies 1 leven. Wat doet een helmpje dat "minder" laat voelen dan? | De eerste klap in elk huis doet niks                             |

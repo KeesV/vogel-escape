@@ -3,22 +3,38 @@ import '@fontsource/fredoka/600.css';
 import '@fontsource/fredoka/700.css';
 import './ui/style.css';
 import Phaser from 'phaser';
-import { cleanName, load, newGame, save, type SaveGame, type Store } from './core/saveGame';
+import {
+  cleanName,
+  currentLevel,
+  escaped,
+  hasEscapedAll,
+  load,
+  newGame,
+  save,
+  type SaveGame,
+  type Store,
+} from './core/saveGame';
+import { treatOf } from './core/treats';
 import { createAnimations, loadAssets } from './game/assets';
 import { GameAudio } from './game/audio';
 import { Controls } from './game/controls';
 import { HouseScene, type HouseSceneData } from './game/HouseScene';
+import { Film } from './ui/film';
 import { find, Hud } from './ui/hud';
 import { Panel } from './ui/panel';
 
 const debug = new URLSearchParams(location.search);
 const hud = new Hud();
 const panel = new Panel();
+const film = new Film();
 const controls = new Controls(find('#app'));
 const muteButton = find<HTMLButtonElement>('#mute');
 const pauseButton = find<HTMLButtonElement>('#pause');
 const store = browserStore();
 let paused = false;
+
+/** Seconds at which things happen in every film; see film/build_film.py. */
+const FILM = { spot: 2.25, dart: 3.5, slam: 4.04, stuck: 5.12 };
 
 /** Reading `localStorage` itself can already throw when cookies are blocked. */
 function browserStore(): Store {
@@ -109,45 +125,77 @@ function randomSeed(): number {
 function showTitle(audio: GameAudio): void {
   paused = false;
   game.scene.stop('house');
-  hud.show(false);
+  hud.hide();
   controls.enabled = false;
   const saved = load(store);
   if (!saved) {
     askName(audio);
     return;
   }
+  prepareFilm(saved);
   panel.show({
     bird: 'up',
     title: 'Vogel Escape',
-    text: `${saved.birdName} zit nog vast en heeft ${saved.savings} zaadjes in de spaarpot.`,
+    text: `${saved.birdName} is bij huis ${currentLevel(saved)} en heeft ${saved.savings} zaadjes in de spaarpot.`,
     help: true,
     buttons: [
-      { text: `Speel verder als ${saved.birdName}`, onClick: () => play(saved, audio) },
+      { text: `Speel verder als ${saved.birdName}`, onClick: () => void enterHouse(saved, audio) },
       { text: 'Nieuw spel', quiet: true, onClick: () => askName(audio) },
     ],
   });
 }
 
 function askName(audio: GameAudio): void {
+  const fresh = newGame('', randomSeed());
+  if (debug.has('debug')) fresh.completed = Math.max(0, Number(debug.get('level') ?? 1) - 1);
+  prepareFilm(fresh);
   panel.show({
     bird: 'up',
     title: 'Vogel Escape',
-    text: 'Je vogel rook iets lekkers, vloog naar binnen en BAM! Het raam viel dicht. Help hem ontsnappen!',
+    text: 'Help een nieuwsgierige vogel ontsnappen uit huizen vol zaadjes, verrassingen en katten!',
     help: true,
     onName: (name) => {
       if (!cleanName(name)) return false;
-      const fresh = newGame(name, randomSeed());
-      save(store, fresh);
-      play(fresh, audio);
+      const named = { ...fresh, birdName: cleanName(name) };
+      save(store, named);
+      void enterHouse(named, audio);
       return true;
     },
   });
 }
 
+function prepareFilm(current: SaveGame): void {
+  const level = currentLevel(current);
+  if (current.filmSeen < level) void film.prepare(treatOf(level).file);
+}
+
+/** Shows how the bird got into this house, but only the first time. */
+async function enterHouse(current: SaveGame, audio: GameAudio): Promise<void> {
+  const level = currentLevel(current);
+  if (current.filmSeen >= level) {
+    play(current, audio);
+    return;
+  }
+  const seen = { ...current, filmSeen: level };
+  save(store, seen);
+  game.scene.stop('house');
+  panel.hide();
+  hud.hide();
+  audio.startMusic();
+  audio.calm();
+  await film.show(treatOf(level).file, [
+    { at: FILM.spot, play: () => audio.play('bonus', 0.4) },
+    { at: FILM.dart, play: () => audio.play('flap', 0.9, 0.7) },
+    { at: FILM.slam, play: () => audio.play('slam', 1) },
+    { at: FILM.stuck, play: () => audio.play('refuse', 0.5) },
+  ]);
+  play(seen, audio);
+}
+
 function play(current: SaveGame, audio: GameAudio): void {
   paused = false;
   panel.hide();
-  hud.show(true);
+  hud.show(currentLevel(current));
   controls.enabled = true;
   audio.startMusic();
   const data: HouseSceneData = {
@@ -208,15 +256,31 @@ function showDead(current: SaveGame, audio: GameAudio): void {
 
 function showEscaped(current: SaveGame, seeds: number, audio: GameAudio): void {
   controls.enabled = false;
-  const next: SaveGame = { ...current, seed: randomSeed(), savings: seeds };
+  const next = escaped(current, seeds);
   save(store, next);
+  prepareFilm(next);
+  const level = currentLevel(next);
+  const saved = `Je hebt nog ${seeds} zaadjes in je spaarpot.`;
+  const stop = { text: 'Stoppen', quiet: true, onClick: () => showTitle(audio) };
+  if (hasEscapedAll(next)) {
+    panel.show({
+      bird: 'up',
+      title: 'Alle huizen gehaald!',
+      text: `Wat knap! ${saved} Er komen nog meer huizen. Tot die tijd kun je in huis ${level} zaadjes sparen.`,
+      buttons: [
+        { text: `Speel huis ${level} nog een keer`, onClick: () => void enterHouse(next, audio) },
+        stop,
+      ],
+    });
+    return;
+  }
   panel.show({
     bird: 'up',
     title: `${current.birdName} is ontsnapt!`,
-    text: `Goed gedaan! Je hebt nog ${seeds} zaadjes in je spaarpot. Maar wat ruikt daar zo lekker, in dat andere huis?`,
+    text: `Goed gedaan! ${saved} Maar mmm, wat ruikt daar zo lekker? Het lijkt wel ${treatOf(level).text}!`,
     buttons: [
-      { text: 'Vlieg naar een nieuw huis', onClick: () => play(next, audio) },
-      { text: 'Stoppen', quiet: true, onClick: () => showTitle(audio) },
+      { text: `Vlieg naar huis ${level}`, onClick: () => void enterHouse(next, audio) },
+      stop,
     ],
   });
 }

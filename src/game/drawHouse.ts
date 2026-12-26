@@ -4,7 +4,7 @@ import type { Rect } from '../core/geometry';
 import {
   CELL_H,
   CELL_W,
-  COLUMNS,
+  columnCount,
   ROWS,
   WALL,
   type Door,
@@ -44,7 +44,8 @@ const WALLPAPER: Record<RoomKind, { base: number; accent: number; dots: boolean 
 
 export function drawOutside(scene: Phaser.Scene, house: House): void {
   const g = scene.add.graphics().setDepth(DEPTH.outside);
-  const width = COLUMNS * CELL_W;
+  const columns = columnCount(house);
+  const width = columns * CELL_W;
   const clouds = [
     [-420, -260, 60],
     [340, -330, 75],
@@ -76,7 +77,9 @@ export function drawOutside(scene: Phaser.Scene, house: House): void {
   const left = Math.min(...upstairs);
   const right = Math.max(...upstairs) + 1;
   drawRoof(g, left * CELL_W - WALL / 2, (right - left) * CELL_W + WALL);
-  drawTerrace(g, (left === 0 ? COLUMNS - 1 : 0) * CELL_W);
+  for (let column = 0; column < columns; column++) {
+    if (!upstairs.includes(column)) drawTerrace(g, column * CELL_W);
+  }
 }
 
 function drawRoof(g: Phaser.GameObjects.Graphics, x: number, w: number): void {

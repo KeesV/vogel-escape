@@ -43,6 +43,12 @@ export class GameAudio {
     this.snore = this.loop('snore', 0);
   }
 
+  /** Back to the cheerful music, for moments when no house is running. */
+  calm(): void {
+    this.tension = 0;
+    this.update(0, false, false);
+  }
+
   update(dt: number, danger: boolean, sleeping: boolean): void {
     const step = dt / 0.8;
     this.tension += Math.max(-step, Math.min(step, Number(danger) - this.tension));
