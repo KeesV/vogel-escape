@@ -29,6 +29,9 @@ function birdPosition(page: Page): Promise<{ x: number; y: number } | null> {
   });
 }
 
+const birdPose = (page: Page) =>
+  page.evaluate(() => window.vogelEscape.scene.getScene<HouseScene>('house').bird.texture.key);
+
 /** Puts the bird above the ledge of a door with plenty of seeds. */
 async function sitAtDoor(page: Page, doorId: string): Promise<void> {
   await page.evaluate((id) => {
@@ -164,10 +167,10 @@ test('clothes from the shop are paid, worn and kept', async ({ page }) => {
     bird.body!.reset(rect.x + 60, rect.y + rect.h - 30);
     return rect;
   });
-  await page.waitForTimeout(600);
+  await expect.poll(() => birdPose(page)).toBe('bird-sit');
   await page.keyboard.press('Space');
   await expect
-    .poll(async () => (await birdPosition(page))!.x, { timeout: 3000 })
+    .poll(async () => (await birdPosition(page))!.x)
     .toBeGreaterThan(room.x + room.w - 60);
   expect((await birdPosition(page))!.x).toBeLessThan(room.x + room.w);
 });
