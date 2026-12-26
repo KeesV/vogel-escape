@@ -48,13 +48,14 @@ kamer en in huis 2 alleen een verrassingskamer. Vanaf huis 3 zijn ze er allebei.
 Nu krijgen overgebleven zaadjes een doel.
 
 - Na elk huis kom je langs de shop.
-- Goedkope kleren om mooi te zijn: hoedje, zonnebril en sjaal.
+- Goedkope kleren om mooi te zijn, zoals een hoedje, een zonnebril en een truitje.
+- Je mag drie dingen tegelijk aan: één op je **hoofd**, één om je **buik** en één aan je **poten**.
 - De eerste kleren met een kracht: **sportschoentjes**, waarmee je minder snel moe wordt.
 - Gratis kleren kunnen nu ook in een verrassingskamer zitten.
 
 **Klaar als:** je kleren kunt kopen en aantrekken, ze tijdens het vliegen ziet en ze houdt als je doodgaat.
 
-**Voor Kees:** kleren krijgen per vogel een vaste plek op hoofd, nek en poten. Dan hoeven we ze in versie 5
+**Voor Kees:** kleren krijgen per vogel een vaste plek op hoofd, buik en poten. Dan hoeven we ze in versie 5
 niet voor elke vogel opnieuw te tekenen.
 
 ## Versie 4: De hete keuken
@@ -116,7 +117,6 @@ huis.
 
 | Vóór versie | Voor wie | Vraag                                                                             | Voorstel van de Bedenker                                         |
 | ----------- | -------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| 3           | Lucas    | Hoeveel kleren mag je tegelijk aan?                                               | Eén ding op je hoofd, één om je nek en één aan je poten          |
 | 6           | Lucas    | Je kunt nooit vastlopen, dus waar is lenen voor?                                  | Voor extra kamers en voor spullen in de shop                     |
 | 7           | Lucas    | Een klap kost precies 1 leven. Wat doet een helmpje dat "minder" laat voelen dan? | De eerste klap in elk huis doet niks                             |
 | 7           | Kees     | Hoe komen we aan plaatjes van iemand met een vliegenmepper?                       | Alleen een arm met een mepper, die uit de rand van de kamer komt |

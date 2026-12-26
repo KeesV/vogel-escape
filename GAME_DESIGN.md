@@ -86,7 +86,8 @@ Meestal iets goeds, soms een valstrik:
 
 ### Kleren
 
-- **Goedkope kleren:** alleen om mooi te zijn (hoedje, zonnebril, sjaal…).
+- **Goedkope kleren:** alleen om mooi te zijn (hoedje, zonnebril, truitje…).
+- **Drie plekken:** je mag tegelijk één ding op je hoofd, één om je buik en één aan je poten dragen. Niets om de nek.
 - **Dure kleren:** hebben een kracht, bijvoorbeeld:
   - 🎧 **Koptelefoon** — speaker doet je niks
   - 🧤 **Ovenwantjes** — kookplaat doet je niks

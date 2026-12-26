@@ -79,7 +79,7 @@ const LEVELS: readonly LevelConfig[] = [
     exitPrice: [22, 25],
     bedroomSeeds: 3,
     furniture: { start: 3, normal: 3, shelves: 1 },
-    cat: { walkSpeed: 95, sight: 270, crouchSeconds: 0.45, restSeconds: 1 },
+    cat: { walkSpeed: 102, sight: 285, crouchSeconds: 0.42, restSeconds: 0.9 },
   },
 ];
 
