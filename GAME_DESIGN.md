@@ -137,7 +137,7 @@ In **elk** level zitten ook **lege kamers** waar helemaal niks is.
 
 ## 11. Versies
 
-Het is **één game die steeds groter wordt**. Elke versie is dezelfde game, maar met meer erin.
+Het is **één game die steeds groter wordt**. Elke versie is dezelfde game, maar met meer erin. De volgorde staat in [ROADMAP.md](ROADMAP.md).
 
 ### Versie 1 (eerste speelbare versie)
 

@@ -4,7 +4,7 @@ Een spel van **Lucas** (idee en gameplay) en **Kees** (techniek). Je bent een mu
 naar binnen vloog en nu vastzit. Verzamel zaadjes, koop kamers en ontsnap door de grote deur!
 
 Dit is **versie 1**: één soort huis met vijf kamers, de mus en de kat. Het hele plan staat in
-[GAME_DESIGN.md](GAME_DESIGN.md).
+[GAME_DESIGN.md](GAME_DESIGN.md), en wat we wanneer bouwen in [ROADMAP.md](ROADMAP.md).
 
 ## Spelen
 
