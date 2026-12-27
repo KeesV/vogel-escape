@@ -13,6 +13,8 @@ export const CAT = {
   /** How far a peck throws it back, and how long that takes. */
   knockBack: 90,
   knockBackSeconds: 0.3,
+  /** A beaten cat sleeps this long and then gets up with all its lives. */
+  sleepSeconds: 20,
 } as const;
 
 /** What makes a cat easy or hard; differs per level. */
@@ -46,6 +48,11 @@ export class Cat {
     private readonly settings: CatSettings,
   ) {
     this.x = (minX + maxX) / 2;
+  }
+
+  /** Seconds until a beaten cat gets up, or null while it is on its feet. */
+  get secondsUntilAwake(): number | null {
+    return this.mode === 'beaten' ? CAT.sleepSeconds - this.time : null;
   }
 
   /** A dizzy or beaten cat cannot hurt the bird. */
@@ -99,6 +106,10 @@ export class Cat {
         break;
       case 'beaten':
         this.fallBack(dt);
+        if (this.time >= CAT.sleepSeconds) {
+          this.lives = CAT.lives;
+          this.switchTo('walk');
+        }
     }
   }
 

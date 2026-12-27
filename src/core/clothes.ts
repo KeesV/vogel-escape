@@ -1,6 +1,9 @@
 export type Slot = 'head' | 'belly' | 'feet';
-/** `lightFeet`: gets tired more slowly. `megaTurbo`: a turbo from a standstill crosses the room. */
-export type Power = 'lightFeet' | 'megaTurbo';
+/**
+ * `lightFeet`: gets tired more slowly. `megaTurbo`: a turbo from a standstill crosses the room.
+ * `fireproof`: fire does nothing.
+ */
+export type Power = 'lightFeet' | 'megaTurbo' | 'fireproof';
 
 interface Clothing {
   slot: Slot;
@@ -63,6 +66,14 @@ export const CLOTHES = {
     price: 20,
     text: 'Je wordt minder snel moe van vliegen.',
     power: 'lightFeet',
+  },
+  'oven-mitts': {
+    slot: 'feet',
+    name: 'Ovenwantjes',
+    inSentence: 'ovenwantjes',
+    price: 22,
+    text: 'Kookplaten en open haarden doen je niks meer.',
+    power: 'fireproof',
   },
 } satisfies Record<string, Clothing>;
 

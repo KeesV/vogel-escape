@@ -17,6 +17,8 @@ const SOUNDS = [
   'bonus',
   'meow',
   'snore',
+  'hiss',
+  'fire',
   'music-happy',
   'music-tense',
 ] as const;
@@ -26,11 +28,12 @@ export type SoundKey = (typeof SOUNDS)[number];
 export function loadAssets(load: Phaser.Loader.LoaderPlugin): void {
   load.setPath('assets');
   for (const kind of [...Object.keys(FURNITURE), 'exit']) {
-    load.image(kind, `furniture/${kind}.webp`);
+    if (kind === 'stove') load.svg(kind, 'furniture/stove.svg');
+    else load.image(kind, `furniture/${kind}.webp`);
   }
   // As text, because clothes are added to the drawings.
   for (const pose of BIRD_POSES) load.text(`bird-${pose}`, `bird/${pose}.svg`);
-  for (const item of ['seed', 'heart', 'bolt', 'bowl', 'present'])
+  for (const item of ['seed', 'heart', 'bolt', 'bowl', 'present', 'flame'])
     load.svg(item, `items/${item}.svg`);
   for (const action of ['walk', 'idle', 'jump', 'hurt', 'dead']) {
     load.spritesheet(`cat-${action}`, `cat/${action}.webp`, { frameWidth: 256, frameHeight: 224 });

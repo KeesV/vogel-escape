@@ -60,6 +60,9 @@ const DRAWINGS: Record<ClothingId, Layers> = {
       `<path d="${TORSO}" fill="#2f6fdb"/><path d="M36 84 Q70 104 108 82 L108 92 Q70 112 36 94 Z" fill="#ffd23f" stroke-width="2.5"/><path d="M50 46 Q74 74 114 52" fill="none" stroke="#e8394a" stroke-width="7"/><path d="M95 62 L98 69 L105 70 L99 75 L101 82 L95 78 L88 82 L90 75 L84 70 L92 69 Z" fill="#ffd23f" stroke-width="2"/>`,
     ),
   },
+  'oven-mitts': {
+    foot: `<path d="M-6 -8 H4 V-1 L9 -6 Q13 -8 13 -4 Q12 3 5 7 H-6 Q-8 0 -6 -8 Z" fill="#e2604f" stroke-width="3"/><path d="M-7 -7 H5" fill="none" stroke="#fff" stroke-width="4"/><circle cx="-1" cy="2" r="1.6" fill="#fff" stroke="none"/>`,
+  },
   'rain-boots': {
     foot: `<path d="M-6 -9 H5 V-2 Q12 -2 12 5 V7 H-6 Z" fill="#ffd23f" stroke-width="3"/><path d="M-6 -5 H5" fill="none" stroke-width="2"/>`,
   },

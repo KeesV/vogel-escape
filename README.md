@@ -3,8 +3,8 @@
 Een spel van **Lucas** (idee en gameplay) en **Kees** (techniek). Je bent een mus die iets lekkers rook,
 naar binnen vloog en nu vastzit. Verzamel zaadjes, koop kamers en ontsnap door de grote deur!
 
-Dit is **versie 3**: een reis langs vijf huizen die steeds moeilijker worden, met voor elk huis een
-filmpje en na elk huis een shop vol kleren. Het hele plan staat in
+Dit is **versie 4**: een reis langs twaalf huizen die steeds groter en moeilijker worden, met voor elk
+huis een filmpje en na elk huis een shop vol kleren. Het hele plan staat in
 [GAME_DESIGN.md](GAME_DESIGN.md), en wat we wanneer bouwen in [ROADMAP.md](ROADMAP.md).
 
 ## Spelen

@@ -17,8 +17,8 @@ Lucas en Kees mogen alles nog omgooien.
 | ✅ 1   | Het eerste huis        | mus, 5 kamers, zaadjes, energie, levens, kat         | 1      |
 | ✅ 2   | Op reis                | echte levels en het filmpje met het raam             | 1–5    |
 | ✅ 3   | De shop                | shop, kleren en de megaturbo                         | 1–5    |
-| 👉 4   | De hete keuken         | grotere huizen, kookplaat en open haard, ovenwantjes | 1–12   |
-| 5      | Nieuwe vogels          | eend en adelaar                                      | 1–12   |
+| ✅ 4   | De hete keuken         | grotere huizen, kookplaat en open haard, ovenwantjes | 1–12   |
+| 👉 5   | Nieuwe vogels          | eend en adelaar                                      | 1–12   |
 | 6      | Herrie!                | speaker, koptelefoon, bank                           | 1–20   |
 | 7      | Pats!                  | vliegenmepper, helmpje, papegaai                     | 1–29   |
 | 8      | Gekke vogels           | flamingo, reiger, geheime winkel                     | 1–29   |
@@ -60,7 +60,7 @@ Nu krijgen overgebleven zaadjes een doel.
 **Voor Kees:** kleren krijgen per vogel een vaste plek op hoofd, buik en poten. Dan hoeven we ze in versie 5
 niet voor elke vogel opnieuw te tekenen.
 
-## 👉 Versie 4: De hete keuken
+## ✅ Versie 4: De hete keuken
 
 - Levels 6 tot en met 12, met meer kamers per huis.
 - Nieuwe gevaren: **kookplaat** en **open haard**.
@@ -68,11 +68,10 @@ niet voor elke vogel opnieuw te tekenen.
 
 **Klaar als:** alle twaalf huizen altijd uit te spelen zijn, ook zonder ovenwantjes.
 
-**Voor Kees:** de generator heeft nu een vaste vorm van 3 bij 2 en precies één kamer van elke soort. Dit is
-de grootste technische stap van de roadmap. Ook het geheugen op de iPad meten we opnieuw, met het grootste
-huis.
+**Zo is het geworden:** de generator kan nu huizen van 4 tot 8 kamers maken, met een route die per level
+in `balance.ts` staat. De vijf filmpjes komen vanaf huis 6 opnieuw langs.
 
-## Versie 5: Nieuwe vogels
+## 👉 Versie 5: Nieuwe vogels
 
 - Vogels kopen in de shop en vóór elk huis kiezen wie er meegaat.
 - **Eend:** langzaam, maar kan zwemmen en in het water uitrusten. Daarvoor komen er baden en aquariums.

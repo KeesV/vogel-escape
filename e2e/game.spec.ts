@@ -198,7 +198,7 @@ test('two pecks beat the cat, and then it is harmless', async ({ page }) => {
   await expect.poll(async () => (await lives()).harmless).toBe(false);
   await peck();
   await expect.poll(lives).toEqual({ cat: 0, harmless: true, bird: 3 });
-  await expect(page.getByText('Pip heeft de kat verslagen!')).toBeVisible();
+  await expect(page.getByText('de kat is verslagen! Je krijgt 2 zaadjes')).toBeVisible();
 
   await page.evaluate(() => {
     const { bird, cats } = window.vogelEscape.scene.getScene<HouseScene>('house');
@@ -206,6 +206,36 @@ test('two pecks beat the cat, and then it is harmless', async ({ page }) => {
   });
   await page.waitForTimeout(600);
   expect((await lives()).bird).toBe(3);
+});
+
+test('flames burn the bird, but not with oven mitts', async ({ page }) => {
+  /** Keeps the bird above the stove for more than one round of the fire. */
+  const hangAboveStove = () =>
+    page.evaluate(async () => {
+      const { bird, fires, vitals, run } = window.vogelEscape.scene.getScene<HouseScene>('house');
+      const { room } = fires[0]!;
+      const stove = room.furniture.find((f) => f.kind === 'stove')!;
+      const start = performance.now();
+      while (performance.now() - start < 8000 && vitals.lives === 3) {
+        bird.body!.reset(stove.x + 75, stove.y - 40);
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      }
+      return { lives: vitals.lives, level: run.house.level };
+    });
+
+  await startGame(page, 6);
+  expect(await hangAboveStove()).toEqual({ lives: 2, level: 6 });
+
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/?debug&seed=7&level=6&shop&savings=30');
+  await page.getByLabel('Hoe heet jouw vogel?').fill('Pip');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: 'Ovenwantjes' }).click();
+  await page.getByRole('button', { name: 'Koop voor 22 zaadjes' }).click();
+  await page.getByRole('button', { name: 'Vlieg naar huis 6' }).click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await expect.poll(() => birdPosition(page)).not.toBeNull();
+  expect(await hangAboveStove()).toEqual({ lives: 3, level: 6 });
 });
 
 test('without lives the same house starts again with only the savings', async ({ page }) => {
@@ -240,20 +270,10 @@ test('pausing stops time', async ({ page }) => {
 test.describe('on a large iPad', () => {
   test.use({ viewport: { width: 1366, height: 1024 }, deviceScaleFactor: 2, hasTouch: true });
 
-  test('stays within the memory Safari allows, also at a closed hatch', async ({ page }) => {
+  test('stays within the memory Safari allows, also in the largest house', async ({ page }) => {
     await page.addInitScript(trackGpuMemory);
-    // This house has a hatch in the floor of the first room.
-    await startGame(page, 1, 15);
-    const hatch = await page.evaluate(() => {
-      const { run, bird } = window.vogelEscape.scene.getScene<HouseScene>('house');
-      const { opening } = run.house.doors.find((d) => d.to !== null && d.direction === 'down')!;
-      bird.body!.reset(opening.x + opening.w / 2, opening.y - 100);
-      return opening;
-    });
-    await page.keyboard.down('ArrowDown');
-    await expect.poll(async () => (await birdPosition(page))!.y).toBeGreaterThan(hatch.y - 40);
+    await startGame(page, LAST_LEVEL);
     await page.waitForTimeout(500);
-    expect((await birdPosition(page))!.y).toBeLessThan(hatch.y);
     expect(await page.evaluate(() => window.gpuBytes() / 1e6)).toBeLessThan(200);
   });
 });

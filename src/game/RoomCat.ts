@@ -6,6 +6,8 @@ import type { GameAudio } from './audio';
 import { DEPTH, label } from './drawHouse';
 
 const SCALE = 0.46;
+/** A sleeping cat starts to move this long before it gets up. */
+const STIR_SECONDS = 3;
 
 const ANIMATION: Record<CatMode, string> = {
   walk: 'cat-walk',
@@ -89,6 +91,11 @@ export class RoomCat {
       heart.setVisible(!crouching && !this.beaten).setAlpha(i < this.cat.lives ? 1 : 0.25);
     });
     const spin = Math.sin(this.sprite.scene.time.now / 150);
+    const awakeIn = this.cat.secondsUntilAwake;
+    const asleep = awakeIn !== null && awakeIn < CAT.sleepSeconds - 3;
+    this.stars.setText(asleep ? 'z z Z' : '★  ★  ★');
+    const stirs = awakeIn !== null && awakeIn < STIR_SECONDS;
+    this.sprite.setAngle(stirs ? spin * 5 : 0);
     this.stars.setPosition(x + spin * 8, this.floor - height - (this.beaten ? 62 : CAT.height));
     this.stars.setVisible(this.cat.harmless).setAngle(spin * 6);
     if (mode === 'hurt') this.hearts.forEach((heart) => (heart.y -= 18));

@@ -22,6 +22,7 @@ export const DEPTH = {
   furniture: 2,
   door: 3,
   seed: 5,
+  flame: 5.5,
   cat: 6,
   bird: 7,
   effect: 8,
@@ -34,12 +35,14 @@ const GROUND_Y = ROWS * CELL_H + WALL / 2;
 const OUTLINE = 0x3a2417;
 const INK = '#3a2417';
 
-const WALLPAPER: Record<RoomKind, { base: number; accent: number; dots: boolean }> = {
-  start: { base: 0xf6dfa4, accent: 0xefcf83, dots: false },
-  empty: { base: 0xe3e0d8, accent: 0xe3e0d8, dots: false },
-  normal: { base: 0xb9ddb0, accent: 0xa6d09c, dots: true },
-  bedroom: { base: 0xb7cdec, accent: 0xa3bde2, dots: true },
-  surprise: { base: 0xe6bfe2, accent: 0xd9a8d5, dots: false },
+type Pattern = 'stripes' | 'dots' | 'tiles';
+const WALLPAPER: Record<RoomKind, { base: number; accent: number; pattern: Pattern }> = {
+  kitchen: { base: 0xe6f2ef, accent: 0xcbe3dd, pattern: 'tiles' },
+  start: { base: 0xf6dfa4, accent: 0xefcf83, pattern: 'stripes' },
+  empty: { base: 0xe3e0d8, accent: 0xe3e0d8, pattern: 'stripes' },
+  normal: { base: 0xb9ddb0, accent: 0xa6d09c, pattern: 'dots' },
+  bedroom: { base: 0xb7cdec, accent: 0xa3bde2, pattern: 'dots' },
+  surprise: { base: 0xe6bfe2, accent: 0xd9a8d5, pattern: 'stripes' },
 };
 
 export function drawOutside(scene: Phaser.Scene, house: House): void {
@@ -141,11 +144,12 @@ function drawWallpaper(scene: Phaser.Scene, g: Phaser.GameObjects.Graphics, room
 function wallpaperTile(scene: Phaser.Scene, kind: RoomKind): string {
   const key = `wallpaper-${kind}`;
   if (scene.textures.exists(key)) return key;
-  const { base, accent, dots } = WALLPAPER[kind];
+  const { base, accent, pattern } = WALLPAPER[kind];
   const size = 64;
   const g = scene.make.graphics({}, false);
   g.fillStyle(base).fillRect(0, 0, size, size).fillStyle(accent);
-  if (dots) g.fillCircle(16, 16, 8).fillCircle(48, 48, 8);
+  if (pattern === 'dots') g.fillCircle(16, 16, 8).fillCircle(48, 48, 8);
+  else if (pattern === 'tiles') g.fillRect(0, 0, 32, 32).fillRect(32, 32, 32, 32);
   else g.fillRect(18, 0, 28, size);
   g.generateTexture(key, size, size);
   g.destroy();
@@ -161,6 +165,9 @@ export function drawDarkness(scene: Phaser.Scene, room: Room): Phaser.GameObject
   if (room.kind === 'bedroom') {
     const bed = scene.add.image(x + w / 2, y + h / 2, 'bed').setDisplaySize(190, 70);
     parts.push(bed.setAlpha(0.45));
+  } else if (room.kind === 'kitchen') {
+    const flame = scene.add.image(x + w / 2, y + h / 2, 'flame');
+    parts.push(flame.setScale(1.3).setAlpha(0.4));
   } else if (room.kind === 'surprise') {
     parts.push(label(scene, x + w / 2, y + h / 2, '?', 150, '#7f6fc0'));
   }

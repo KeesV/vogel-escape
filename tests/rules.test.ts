@@ -9,6 +9,7 @@ import {
 } from '../src/core/balance';
 import { CAT, Cat } from '../src/core/cat';
 import { overlaps, peckArea } from '../src/core/geometry';
+import { heatAt } from '../src/core/heat';
 import { LEDGE_HEIGHT } from '../src/core/house';
 import {
   cleanName,
@@ -135,7 +136,7 @@ describe('Cat', () => {
     expect(watch(null).modes).toEqual(['walk']);
   });
 
-  it('is dizzy after one peck and beaten after two', () => {
+  it('is dizzy after one peck, beaten after two, and wakes up later', () => {
     const cat = new Cat(0, 700, levelConfig(LAST_LEVEL).cat);
     const start = cat.x;
     expect(cat.peck(start - 60)).toBe(true);
@@ -150,9 +151,12 @@ describe('Cat', () => {
     expect(cat.harmless).toBe(false);
 
     expect(cat.peck(cat.x + 60)).toBe(true);
-    for (let i = 0; i < 400; i++) cat.update(0.05, close());
+    for (let t = 0; t < CAT.sleepSeconds - 0.5; t += 0.05) cat.update(0.05, close());
     expect(cat).toMatchObject({ mode: 'beaten', lives: 0, harmless: true, height: 0 });
     expect(cat.peck(cat.x)).toBe(false);
+
+    for (let t = 0; t < 1; t += 0.05) cat.update(0.05, null);
+    expect(cat).toMatchObject({ mode: 'walk', lives: CAT.lives, harmless: false });
   });
 
   it('can be pecked before it touches the bird, but only in front of the beak', () => {
@@ -167,6 +171,23 @@ describe('Cat', () => {
 
   it('cannot reach a door ledge', () => {
     expect(watch({ x: 400, y: 50 }).top).toBeLessThan(LEDGE_HEIGHT);
+  });
+});
+
+describe('heatAt', () => {
+  it('always warns between calm and hot', () => {
+    for (let level = 1; level <= LAST_LEVEL; level++) {
+      const { heat } = levelConfig(level);
+      const phases: string[] = [];
+      const cycle = heat.calm + heat.warning + heat.hot;
+      for (let t = 0; t < cycle * 2; t += 0.05) {
+        const { phase, progress } = heatAt(t, heat);
+        if (phases.at(-1) !== phase) phases.push(phase);
+        expect(progress).toBeGreaterThanOrEqual(0);
+        expect(progress).toBeLessThanOrEqual(1);
+      }
+      expect(phases).toEqual(['calm', 'warning', 'hot', 'calm', 'warning', 'hot']);
+    }
   });
 });
 
@@ -209,7 +230,8 @@ describe('SaveGame', () => {
       expect(hasEscapedAll(game)).toBe(i >= LAST_LEVEL);
       game = escaped(game, i);
     }
-    expect(visited).toEqual([1, 2, 3, 4, 5, 5]);
+    const all = Array.from({ length: LAST_LEVEL }, (_, i) => i + 1);
+    expect(visited).toEqual([...all, LAST_LEVEL]);
     expect(game).toMatchObject({ seed: 1, savings: LAST_LEVEL });
   });
 

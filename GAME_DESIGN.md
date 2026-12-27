@@ -50,7 +50,15 @@ Raakt een gevaar je, dan verlies je **precies 1 leven** (nooit meer).
 - Met de knop **Pikken** (op de computer **F**) pikt de vogel naar wat vlak vóór zijn snavel is. Pikken kost geen energie.
 - De kat heeft **2 levens**; je ziet ze als hartjes boven zijn kop.
 - **Eerste pik:** de kat schuift achteruit en is even duizelig. Dan kan hij je niks doen.
-- **Tweede pik:** de kat is **verslagen** en blijft liggen zolang je in dit huis bent. Begin je het huis opnieuw, dan is hij er weer.
+- **Tweede pik:** de kat is **verslagen** en valt in slaap. Je krijgt **2 zaadjes**.
+- Na **20 seconden** wordt hij weer wakker, met 2 levens. Vlak daarvoor zie je hem al bewegen.
+
+### Vuur
+
+- **Kookplaat:** staat in elke keuken. **Open haard:** staat in veel kamers met een kat, vanaf huis 7.
+- Vuur heeft een vast ritme: eerst rustig, dan een **waarschuwing** (rode gloed en een "!"), dan **vlammen**.
+- Alleen de vlammen doen pijn. Je kunt dus altijd op het goede moment langs, en er liggen soms zaadjes op het fornuis.
+- In hogere huizen is het vuur korter rustig en brandt het langer.
 
 ## 6. Kamers
 
@@ -60,6 +68,7 @@ Elk huis is een **doolhof van kamers**. Je kiest zelf je route naar de **grote d
 |---|---|
 | Gewone kamer | zaadjes, meubels, misschien gevaren |
 | Lege kamer | **helemaal niks** — geen zaadjes, geen gevaren, geen meubels. Komt in **elk** level voor. |
+| Keuken | een **kookplaat**, meubels en zaadjes; vanaf huis 11 loopt er ook een kat |
 | Slaapkamer | een **bed** om helemaal uit te rusten |
 | Verrassingskamer | duurder dan een gewone kamer; je weet niet wat erin zit (zie hieronder) |
 | Geheime winkel | soms in een huis; speciale spullen |
@@ -132,7 +141,7 @@ Je begint met de **mus**. Andere vogels zijn niet beter, maar **anders**.
 | Levels | Wat er gebeurt |
 |---|---|
 | 🟢 1–5 | kleine huizen (4–5 kamers), alleen de **kat**, veel zitplekken |
-| 🟡 6–12 | meer kamers, **kookplaat/open haard** erbij |
+| 🟡 6–12 | grotere huizen (6–8 kamers), **kookplaat** erbij, vanaf huis 7 ook de **open haard** |
 | 🟠 13–20 | **speaker** erbij, minder zitplekken, duurdere kamers |
 | 🔴 21–29 | **vliegenmepper** erbij, grote huizen, alle gevaren door elkaar |
 | 🏆 30 | het allergrootste huis met alles erin + eindfilmpje |

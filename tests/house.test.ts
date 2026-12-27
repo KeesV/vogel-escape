@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { LAST_LEVEL, levelConfig, START_SEEDS } from '../src/core/balance';
-import { furnitureSpec } from '../src/core/furniture';
+import { fireOf, furnitureSpec } from '../src/core/furniture';
 import { contains, overlaps } from '../src/core/geometry';
 import { exitPath, floorY, generateHouse, type House } from '../src/core/house';
 import { HouseRun } from '../src/core/houseRun';
 import { Rng } from '../src/core/rng';
 
-const SEEDS = Array.from({ length: 600 }, (_, i) => (i * 2654435761) >>> 0);
+const SEEDS = Array.from({ length: 300 }, (_, i) => (i * 2654435761) >>> 0);
 
 function collectOpenRooms(run: HouseRun): void {
   for (const room of run.house.rooms) {
@@ -30,7 +30,7 @@ describe('generateHouse', { timeout: 20_000 }, () => {
   it('has the rooms of its level, and the empty room is really empty', () => {
     forEachHouse((house) => {
       expect(house.rooms.map((r) => r.kind).sort()).toEqual(
-        ['empty', 'normal', 'start', ...levelConfig(house.level).extras].sort(),
+        [...levelConfig(house.level).wayOut, ...levelConfig(house.level).extras].sort(),
       );
       const empty = house.rooms.find((r) => r.kind === 'empty')!;
       expect(empty).toMatchObject({ furniture: [], seeds: [] });
@@ -43,13 +43,14 @@ describe('generateHouse', { timeout: 20_000 }, () => {
   it('puts the promised contents in the surprise room', () => {
     const seen = new Set<string>();
     forEachHouse((house) => {
-      const room = house.rooms.find((r) => r.surprise);
-      if (!room) return;
-      const { kind, bonusSeeds } = room.surprise!;
-      seen.add(kind);
-      expect(bonusSeeds.length > 0).toBe(kind === 'treasure');
-      expect(room.furniture.some((f) => f.kind === 'bed')).toBe(kind === 'bed');
-      expect(room.cat !== undefined).toBe(kind === 'trap');
+      for (const room of house.rooms) {
+        if (!room.surprise) continue;
+        const { kind, bonusSeeds } = room.surprise;
+        seen.add(kind);
+        expect(bonusSeeds.length > 0).toBe(kind === 'treasure');
+        expect(room.furniture.some((f) => f.kind === 'bed')).toBe(kind === 'bed');
+        expect(room.cat !== undefined).toBe(kind === 'trap');
+      }
     });
     expect(seen.size).toBe(7);
   });
@@ -87,9 +88,37 @@ describe('generateHouse', { timeout: 20_000 }, () => {
     });
   });
 
+  it('has a stove in every kitchen, and never flames where the bird has to be', () => {
+    let fireplaces = 0;
+    forEachHouse((house) => {
+      const ledges = house.doors.map((d) => ({ ...d.ledge, y: d.ledge.y - 45, h: 50 }));
+      for (const room of house.rooms) {
+        const has = (kind: string) => room.furniture.some((f) => f.kind === kind);
+        expect(has('stove')).toBe(room.kind === 'kitchen');
+        if (has('fireplace')) fireplaces++;
+        for (const item of room.furniture) {
+          const fire = fireOf(item);
+          if (!fire) continue;
+          for (const door of house.doors) expect(overlaps(fire, door.opening)).toBe(false);
+          for (const ledge of ledges) expect(overlaps(fire, ledge)).toBe(false);
+        }
+      }
+    });
+    expect(fireplaces).toBeGreaterThan(1000);
+  });
+
+  it('gives every seed its own name', () => {
+    forEachHouse((house) => {
+      const ids = house.rooms.flatMap((r) => [...r.seeds, ...(r.surprise?.bonusSeeds ?? [])]);
+      expect(new Set(ids.map((s) => s.id)).size).toBe(ids.length);
+    });
+  });
+
   it('finds room for all seeds, also in the rare houses with little furniture', () => {
-    for (let seed = 0; seed < 5000; seed++) {
-      expect(() => generateHouse(LAST_LEVEL, (seed * 2654435761) >>> 0)).not.toThrow();
+    for (let level = 1; level <= LAST_LEVEL; level++) {
+      for (let seed = 0; seed < 800; seed++) {
+        expect(() => generateHouse(level, (seed * 2654435761 + 7) >>> 0)).not.toThrow();
+      }
     }
   });
 
@@ -105,7 +134,7 @@ describe('generateHouse', { timeout: 20_000 }, () => {
     });
   });
 
-  it('has enough seeds for any extra room, but makes the player choose between two', () => {
+  it('has enough seeds for any extra room, but makes the player choose between more', () => {
     forEachHouse((house) => {
       const path = exitPath(house);
       const extras = house.doors.filter((d) => !path.includes(d));

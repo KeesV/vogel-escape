@@ -1,10 +1,12 @@
-import type { Point } from './geometry';
+import type { Point, Rect } from './geometry';
 
 interface FurnitureSpec {
   w: number;
   h: number;
   /** Where the bird can sit, relative to the top left of the picture. */
   perch?: { x: number; y: number; w: number };
+  /** Where flames come, relative to the top left of the picture. */
+  fire?: Rect;
 }
 
 export const FURNITURE = {
@@ -17,6 +19,20 @@ export const FURNITURE = {
   stool: { w: 84, h: 86, perch: { x: 10, y: 7, w: 58 } },
   plant: { w: 70, h: 132 },
   roses: { w: 50, h: 110 },
+  stove: {
+    w: 150,
+    h: 100,
+    perch: { x: 8, y: 2, w: 134 },
+    fire: { x: 14, y: -100, w: 122, h: 106 },
+  },
+  fireplace: {
+    w: 214,
+    h: 131,
+    perch: { x: 14, y: 6, w: 186 },
+    fire: { x: 14, y: 34, w: 186, h: 97 },
+  },
+  counter: { w: 190, h: 62, perch: { x: 12, y: 5, w: 160 } },
+  fridge: { w: 130, h: 172, perch: { x: 4, y: 4, w: 122 } },
   bed: { w: 270, h: 100, perch: { x: 24, y: 58, w: 222 } },
   chest: { w: 200, h: 62, perch: { x: 24, y: 8, w: 152 } },
   shelf: { w: 180, h: 42, perch: { x: 4, y: 14, w: 172 } },
@@ -39,4 +55,10 @@ export function furnitureSpec(kind: FurnitureKind): FurnitureSpec {
 export function perchOf(item: Furniture): { x: number; y: number; w: number } | null {
   const perch = furnitureSpec(item.kind).perch;
   return perch ? { x: item.x + perch.x, y: item.y + perch.y, w: perch.w } : null;
+}
+
+/** Place in the house where this piece of furniture burns, if it does. */
+export function fireOf(item: Furniture): Rect | null {
+  const fire = furnitureSpec(item.kind).fire;
+  return fire ? { ...fire, x: item.x + fire.x, y: item.y + fire.y } : null;
 }

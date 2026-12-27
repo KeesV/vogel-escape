@@ -1,4 +1,6 @@
 import type { CatSettings } from './cat';
+import type { HeatSettings } from './heat';
+import type { RoomKind } from './house';
 
 export const MAX_LIVES = 3;
 export const START_SEEDS = 5;
@@ -20,6 +22,8 @@ export const ENERGY = {
 export const HIT_PROTECTION_SECONDS = 2;
 export const SUPERPOWER_SECONDS = 30;
 export const TREASURE_SEEDS = 15;
+/** Reward for beating the cat. */
+export const CAT_SEEDS = 2;
 export const SEED_RAIN_COUNT = 14;
 /** In a present when there are no clothes in it. */
 export const PRESENT_SEEDS = 10;
@@ -30,7 +34,9 @@ export const LIGHT_FEET_FACTOR = 0.7;
 export type ExtraRoom = 'bedroom' | 'surprise';
 
 export interface LevelConfig {
-  extras: ExtraRoom[];
+  /** Rooms from the start to the big door, in order. */
+  wayOut: readonly RoomKind[];
+  extras: readonly ExtraRoom[];
   roomPrice: [min: number, max: number];
   surpriseSurcharge: number;
   exitPrice: [min: number, max: number];
@@ -38,10 +44,23 @@ export interface LevelConfig {
   /** Pieces of furniture and shelves: fewer means fewer places to rest. */
   furniture: { start: number; normal: number; shelves: number };
   cat: CatSettings;
+  heat: HeatSettings;
+  /** Whether normal rooms have a fireplace. */
+  fireplaces: boolean;
+  /** Whether a cat walks around in the kitchen too. */
+  kitchenCat: boolean;
 }
+
+const SHORT_WAY: readonly RoomKind[] = ['start', 'empty', 'normal'];
+const NO_FIRE = {
+  heat: { calm: 1, warning: 1, hot: 1 },
+  fireplaces: false,
+  kitchenCat: false,
+} as const;
 
 const LEVELS: readonly LevelConfig[] = [
   {
+    wayOut: SHORT_WAY,
     extras: ['bedroom'],
     roomPrice: [6, 7],
     surpriseSurcharge: 0,
@@ -49,8 +68,10 @@ const LEVELS: readonly LevelConfig[] = [
     bedroomSeeds: 3,
     furniture: { start: 5, normal: 5, shelves: 2 },
     cat: { walkSpeed: 50, sight: 190, crouchSeconds: 0.8, restSeconds: 2 },
+    ...NO_FIRE,
   },
   {
+    wayOut: SHORT_WAY,
     extras: ['surprise'],
     roomPrice: [7, 8],
     surpriseSurcharge: 4,
@@ -58,8 +79,10 @@ const LEVELS: readonly LevelConfig[] = [
     bedroomSeeds: 0,
     furniture: { start: 5, normal: 4, shelves: 2 },
     cat: { walkSpeed: 60, sight: 210, crouchSeconds: 0.7, restSeconds: 1.7 },
+    ...NO_FIRE,
   },
   {
+    wayOut: SHORT_WAY,
     extras: ['bedroom', 'surprise'],
     roomPrice: [7, 9],
     surpriseSurcharge: 5,
@@ -67,8 +90,10 @@ const LEVELS: readonly LevelConfig[] = [
     bedroomSeeds: 3,
     furniture: { start: 4, normal: 4, shelves: 2 },
     cat: { walkSpeed: 70, sight: 230, crouchSeconds: 0.6, restSeconds: 1.4 },
+    ...NO_FIRE,
   },
   {
+    wayOut: SHORT_WAY,
     extras: ['bedroom', 'surprise'],
     roomPrice: [8, 10],
     surpriseSurcharge: 5,
@@ -76,8 +101,10 @@ const LEVELS: readonly LevelConfig[] = [
     bedroomSeeds: 3,
     furniture: { start: 4, normal: 3, shelves: 1 },
     cat: { walkSpeed: 82, sight: 250, crouchSeconds: 0.52, restSeconds: 1.2 },
+    ...NO_FIRE,
   },
   {
+    wayOut: SHORT_WAY,
     extras: ['bedroom', 'surprise'],
     roomPrice: [9, 11],
     surpriseSurcharge: 6,
@@ -85,6 +112,99 @@ const LEVELS: readonly LevelConfig[] = [
     bedroomSeeds: 3,
     furniture: { start: 3, normal: 3, shelves: 1 },
     cat: { walkSpeed: 102, sight: 285, crouchSeconds: 0.42, restSeconds: 0.9 },
+    ...NO_FIRE,
+  },
+  // The first kitchen. The cat is a bit easier here, because the fire is new.
+  {
+    wayOut: ['start', 'empty', 'kitchen', 'normal'],
+    extras: ['bedroom', 'surprise'],
+    roomPrice: [9, 10],
+    surpriseSurcharge: 6,
+    exitPrice: [22, 25],
+    bedroomSeeds: 3,
+    furniture: { start: 4, normal: 3, shelves: 1 },
+    cat: { walkSpeed: 82, sight: 250, crouchSeconds: 0.52, restSeconds: 1.2 },
+    heat: { calm: 3.2, warning: 1, hot: 1.2 },
+    fireplaces: false,
+    kitchenCat: false,
+  },
+  {
+    wayOut: ['start', 'kitchen', 'empty', 'normal'],
+    extras: ['bedroom', 'surprise'],
+    roomPrice: [9, 11],
+    surpriseSurcharge: 6,
+    exitPrice: [23, 26],
+    bedroomSeeds: 3,
+    furniture: { start: 4, normal: 3, shelves: 1 },
+    cat: { walkSpeed: 90, sight: 260, crouchSeconds: 0.48, restSeconds: 1.1 },
+    heat: { calm: 3, warning: 0.95, hot: 1.3 },
+    fireplaces: true,
+    kitchenCat: false,
+  },
+  {
+    wayOut: ['start', 'empty', 'kitchen', 'normal'],
+    extras: ['bedroom', 'surprise', 'surprise'],
+    roomPrice: [10, 11],
+    surpriseSurcharge: 6,
+    exitPrice: [24, 27],
+    bedroomSeeds: 3,
+    furniture: { start: 4, normal: 3, shelves: 1 },
+    cat: { walkSpeed: 96, sight: 270, crouchSeconds: 0.45, restSeconds: 1 },
+    heat: { calm: 2.8, warning: 0.9, hot: 1.4 },
+    fireplaces: true,
+    kitchenCat: false,
+  },
+  {
+    wayOut: ['start', 'normal', 'empty', 'kitchen', 'normal'],
+    extras: ['bedroom', 'surprise'],
+    roomPrice: [10, 11],
+    surpriseSurcharge: 7,
+    exitPrice: [26, 29],
+    bedroomSeeds: 3,
+    furniture: { start: 4, normal: 3, shelves: 1 },
+    cat: { walkSpeed: 100, sight: 280, crouchSeconds: 0.43, restSeconds: 0.95 },
+    heat: { calm: 2.6, warning: 0.85, hot: 1.5 },
+    fireplaces: true,
+    kitchenCat: false,
+  },
+  {
+    wayOut: ['start', 'kitchen', 'empty', 'normal', 'normal'],
+    extras: ['bedroom', 'surprise'],
+    roomPrice: [10, 12],
+    surpriseSurcharge: 7,
+    exitPrice: [27, 30],
+    bedroomSeeds: 3,
+    furniture: { start: 3, normal: 3, shelves: 1 },
+    cat: { walkSpeed: 105, sight: 285, crouchSeconds: 0.42, restSeconds: 0.9 },
+    heat: { calm: 2.5, warning: 0.8, hot: 1.5 },
+    fireplaces: true,
+    kitchenCat: false,
+  },
+  {
+    wayOut: ['start', 'normal', 'empty', 'kitchen', 'normal'],
+    extras: ['bedroom', 'surprise', 'surprise'],
+    roomPrice: [11, 12],
+    surpriseSurcharge: 7,
+    exitPrice: [28, 31],
+    bedroomSeeds: 3,
+    furniture: { start: 3, normal: 3, shelves: 1 },
+    cat: { walkSpeed: 108, sight: 290, crouchSeconds: 0.41, restSeconds: 0.9 },
+    heat: { calm: 2.4, warning: 0.75, hot: 1.6 },
+    fireplaces: true,
+    kitchenCat: true,
+  },
+  {
+    wayOut: ['start', 'kitchen', 'normal', 'empty', 'normal'],
+    extras: ['bedroom', 'surprise', 'surprise'],
+    roomPrice: [11, 13],
+    surpriseSurcharge: 7,
+    exitPrice: [30, 33],
+    bedroomSeeds: 3,
+    furniture: { start: 3, normal: 3, shelves: 1 },
+    cat: { walkSpeed: 112, sight: 295, crouchSeconds: 0.4, restSeconds: 0.85 },
+    heat: { calm: 2.2, warning: 0.7, hot: 1.7 },
+    fireplaces: true,
+    kitchenCat: true,
   },
 ];
 
