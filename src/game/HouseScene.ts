@@ -8,7 +8,7 @@ import {
 } from '../core/balance';
 import { hasPower } from '../core/clothes';
 import { perchOf } from '../core/furniture';
-import { contains, overlaps, type Rect } from '../core/geometry';
+import { contains, overlaps, peckArea, type Rect } from '../core/geometry';
 import {
   CELL_H,
   CELL_W,
@@ -45,6 +45,8 @@ const TURBO_COOLDOWN = 0.45;
 const MEGA_SPEED = 1500;
 const MEGA_SECONDS = (CELL_W - WALL) / MEGA_SPEED;
 const MEGA_COOLDOWN = 0.9;
+const PECK_SECONDS = 0.22;
+const PECK_COOLDOWN = 0.4;
 const DROP_SECONDS = 0.25;
 const PERCH = 'perch';
 const DEPOSIT_INTERVAL = 0.11;
@@ -86,7 +88,7 @@ export class HouseScene extends Phaser.Scene {
   private house!: House;
   private currentRoom!: Room;
   private solids!: Phaser.Physics.Arcade.StaticGroup;
-  private cats: RoomCat[] = [];
+  cats: RoomCat[] = [];
   private pickups: Pickup[] = [];
   private beds: Rect[] = [];
   private counters = new Map<string, Phaser.GameObjects.Text>();
@@ -101,6 +103,9 @@ export class HouseScene extends Phaser.Scene {
   private turboTime = 0;
   private turboCooldown = 0;
   private isMega = false;
+  private peckTime = 0;
+  private peckCooldown = 0;
+  private catSeen = false;
   private depositWait = 0;
   private dropTime = 0;
   private wasPressingDown = false;
@@ -126,7 +131,8 @@ export class HouseScene extends Phaser.Scene {
     this.groundedTime = this.turboTime = this.turboCooldown = 0;
     this.depositWait = this.messageWait = this.dropTime = 0;
     this.wasPressingDown = this.isMega = false;
-    this.wasTired = this.surpriseSeen = false;
+    this.wasTired = this.surpriseSeen = this.catSeen = false;
+    this.peckTime = this.peckCooldown = 0;
   }
 
   create(): void {
@@ -164,6 +170,7 @@ export class HouseScene extends Phaser.Scene {
     const activity = this.moveBird(dt);
     this.trackRoom();
     this.updateVitals(dt, activity);
+    this.updatePeck(dt);
     this.updateCats(dt);
     this.rain?.update(dt, this.bird);
     this.collectPickups();
@@ -322,7 +329,7 @@ export class HouseScene extends Phaser.Scene {
     this.turboCooldown -= dt;
     this.turboTime -= dt;
     if (this.isMega) this.checkMegaEnd(body);
-    if (controls.takeTurbo() && this.turboCooldown <= 0) this.startTurbo(x, y);
+    if (controls.take('turbo') && this.turboCooldown <= 0) this.startTurbo(x, y);
 
     const onGround = body.blocked.down || body.touching.down;
     // Pressing down again while sitting drops the bird through a shelf.
@@ -434,6 +441,11 @@ export class HouseScene extends Phaser.Scene {
       this.surpriseSeen = true;
       this.revealSurprise(room, room.surprise.kind);
     }
+    if (room.cat && !room.surprise && !this.catSeen) {
+      this.catSeen = true;
+      const how = this.ctx.controls.touch ? 'Tik op Pikken' : 'Druk op F';
+      this.say(`Een kat! ${how} als hij vlak voor je snavel is.`, true);
+    }
   }
 
   private revealSurprise(room: Room, kind: SurpriseKind): void {
@@ -476,13 +488,45 @@ export class HouseScene extends Phaser.Scene {
     this.wasTired = this.vitals.tired;
   }
 
+  private updatePeck(dt: number): void {
+    this.peckTime -= dt;
+    this.peckCooldown -= dt;
+    const wantsToPeck = this.ctx.controls.take('peck');
+    if (wantsToPeck && this.peckCooldown <= 0) {
+      this.peckTime = PECK_SECONDS;
+      this.peckCooldown = PECK_COOLDOWN;
+      this.ctx.audio.play('plop', 0.5, 1.8);
+    }
+    if (this.peckTime <= 0) return;
+
+    const area = peckArea(this.bird, this.bird.flipX);
+    for (const cat of this.cats) {
+      if (cat.room !== this.currentRoom || !overlaps(area, cat.hitBox)) continue;
+      if (cat.peck(this.bird.x)) this.celebratePeck(cat);
+    }
+  }
+
+  private celebratePeck(cat: RoomCat): void {
+    const { audio } = this.ctx;
+    audio.play('meow', 0.8, 1.5);
+    audio.play('hurt', 0.4, 0.7);
+    this.cameras.main.shake(90, 0.004);
+    if (!cat.beaten) {
+      this.say('Raak! De kat heeft nog 1 leven.', true);
+      return;
+    }
+    audio.play('win', 0.7);
+    this.say(`Hoera! ${this.name} heeft de kat verslagen!`, true);
+  }
+
   private updateCats(dt: number): void {
     const body = this.bird.body as Phaser.Physics.Arcade.Body;
     const birdBox = { x: body.x, y: body.y, w: body.width, h: body.height };
     for (const cat of this.cats) {
       const here = cat.room === this.currentRoom;
       cat.update(dt, here ? this.bird : null);
-      if (!here || !overlaps(birdBox, cat.hitBox) || !this.vitals.hit()) continue;
+      if (!here || cat.harmless || !overlaps(birdBox, cat.hitBox)) continue;
+      if (!this.vitals.hit()) continue;
       this.turboTime = 0;
       this.isMega = false;
       this.bird.setVelocity(this.bird.x < cat.x ? -320 : 320, -420);
@@ -589,6 +633,11 @@ export class HouseScene extends Phaser.Scene {
     else if (activity === 'bed') this.bird.stop().setTexture('bird-sleep');
     else this.bird.stop().setTexture(tired ? 'bird-tired-sit' : 'bird-sit');
 
+    // Two quick nods with the head.
+    const nod =
+      this.peckTime > 0 ? Math.abs(Math.sin((this.peckTime / PECK_SECONDS) * 2 * Math.PI)) : 0;
+    this.bird.setAngle(nod * (this.bird.flipX ? -38 : 38));
+
     this.bird.setAlpha(protection > 0 && Math.floor(protection * 10) % 2 === 0 ? 0.4 : 1);
     if (this.vitals.superpower > 0) this.bird.setTint(0xfff2a0);
     else this.bird.clearTint();
@@ -600,7 +649,7 @@ export class HouseScene extends Phaser.Scene {
   private inDanger(): boolean {
     if (this.vitals.secondsUntilLifeLost !== null) return true;
     return this.cats.some(
-      (cat) => cat.room === this.currentRoom && Math.abs(cat.x - this.bird.x) < 330,
+      (cat) => !cat.beaten && cat.room === this.currentRoom && Math.abs(cat.x - this.bird.x) < 330,
     );
   }
 

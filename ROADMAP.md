@@ -53,6 +53,7 @@ Nu krijgen overgebleven zaadjes een doel.
 - De eerste kleren met een kracht: **sportschoentjes**, waarmee je minder snel moe wordt, en het
   **superheldenpak** met de **megaturbo**. Dat pak heeft Lucas bedacht.
 - Gratis kleren kunnen nu ook in een verrassingskamer zitten.
+- Later toegevoegd, ook een idee van Lucas: de kat **pikken**. Na twee keer raak is hij verslagen.
 
 **Klaar als:** je kleren kunt kopen en aantrekken, ze tijdens het vliegen ziet en ze houdt als je doodgaat.
 
@@ -63,7 +64,7 @@ niet voor elke vogel opnieuw te tekenen.
 
 - Levels 6 tot en met 12, met meer kamers per huis.
 - Nieuwe gevaren: **kookplaat** en **open haard**.
-- **Ovenwantjes** in de shop.
+- **Ovenwantjes** in de shop. Die gaan aan je poten, dus je kiest: ovenwantjes of sportschoentjes.
 
 **Klaar als:** alle twaalf huizen altijd uit te spelen zijn, ook zonder ovenwantjes.
 

@@ -32,7 +32,7 @@ export function loadAssets(load: Phaser.Loader.LoaderPlugin): void {
   for (const pose of BIRD_POSES) load.text(`bird-${pose}`, `bird/${pose}.svg`);
   for (const item of ['seed', 'heart', 'bolt', 'bowl', 'present'])
     load.svg(item, `items/${item}.svg`);
-  for (const action of ['walk', 'idle', 'jump']) {
+  for (const action of ['walk', 'idle', 'jump', 'hurt', 'dead']) {
     load.spritesheet(`cat-${action}`, `cat/${action}.webp`, { frameWidth: 256, frameHeight: 224 });
   }
   for (const sound of SOUNDS) load.audio(sound, `audio/${sound}.mp3`);
@@ -57,4 +57,6 @@ export function createAnimations(anims: Phaser.Animations.AnimationManager): voi
   cat('walk', 12, -1);
   cat('idle', 10, -1);
   cat('jump', 11, 0);
+  cat('hurt', 10, 0);
+  cat('dead', 12, 0);
 }

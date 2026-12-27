@@ -45,7 +45,7 @@ export const CLOTHES = {
     slot: 'belly',
     name: 'Superheldenpak',
     inSentence: 'een superheldenpak',
-    price: 30,
+    price: 27,
     text: 'MEGATURBO! Zit je op de grond of op een kast? Dan schiet je met turbo de hele kamer door.',
     power: 'megaTurbo',
   },

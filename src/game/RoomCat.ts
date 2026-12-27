@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { CAT, Cat, type CatSettings } from '../core/cat';
+import { CAT, Cat, type CatMode, type CatSettings } from '../core/cat';
 import type { Rect } from '../core/geometry';
 import { floorY, type Room } from '../core/house';
 import type { GameAudio } from './audio';
@@ -7,11 +7,22 @@ import { DEPTH, label } from './drawHouse';
 
 const SCALE = 0.46;
 
+const ANIMATION: Record<CatMode, string> = {
+  walk: 'cat-walk',
+  crouch: 'cat-idle',
+  jump: 'cat-jump',
+  rest: 'cat-idle',
+  hurt: 'cat-hurt',
+  beaten: 'cat-dead',
+};
+
 /** Draws the cat of a room and lets it react to the bird. */
 export class RoomCat {
   private readonly cat: Cat;
   private readonly sprite: Phaser.GameObjects.Sprite;
   private readonly warning: Phaser.GameObjects.Text;
+  private readonly hearts: Phaser.GameObjects.Image[];
+  private readonly stars: Phaser.GameObjects.Text;
   private readonly floor: number;
   private lastMode = '';
 
@@ -28,10 +39,31 @@ export class RoomCat {
     this.sprite.setDepth(DEPTH.cat);
     this.warning = label(scene, 0, 0, '!', 44, '#e23d3d').setDepth(DEPTH.effect);
     this.warning.setStroke('#ffffff', 8);
+    this.hearts = Array.from({ length: CAT.lives }, () =>
+      scene.add.image(0, 0, 'heart').setDisplaySize(20, 18).setDepth(DEPTH.effect),
+    );
+    this.stars = label(scene, 0, 0, '★  ★  ★', 22, '#ffd23f').setDepth(DEPTH.effect);
+    this.stars.setStroke('#3a2417', 5);
   }
 
   get x(): number {
     return this.cat.x;
+  }
+
+  get lives(): number {
+    return this.cat.lives;
+  }
+
+  get harmless(): boolean {
+    return this.cat.harmless;
+  }
+
+  get beaten(): boolean {
+    return this.cat.mode === 'beaten';
+  }
+
+  peck(birdX: number): boolean {
+    return this.cat.peck(birdX);
   }
 
   /** Smaller than the picture, so a near miss is a miss. */
@@ -45,11 +77,20 @@ export class RoomCat {
     if (mode !== this.lastMode) {
       this.lastMode = mode;
       if (mode === 'crouch') this.audio.play('meow', 0.7);
-      this.sprite.play(mode === 'walk' ? 'cat-walk' : mode === 'jump' ? 'cat-jump' : 'cat-idle');
+      this.sprite.play(ANIMATION[mode]);
     }
     const crouching = mode === 'crouch';
     this.sprite.setPosition(x, this.floor - height).setFlipX(facing < 0);
     this.sprite.setScale(crouching ? SCALE * 1.1 : SCALE, crouching ? SCALE * 0.8 : SCALE);
     this.warning.setPosition(x, this.floor - CAT.height - 26).setVisible(crouching);
+
+    this.hearts.forEach((heart, i) => {
+      heart.setPosition(x - 12 + i * 24, this.floor - height - CAT.height - 14);
+      heart.setVisible(!crouching && !this.beaten).setAlpha(i < this.cat.lives ? 1 : 0.25);
+    });
+    const spin = Math.sin(this.sprite.scene.time.now / 150);
+    this.stars.setPosition(x + spin * 8, this.floor - height - (this.beaten ? 62 : CAT.height));
+    this.stars.setVisible(this.cat.harmless).setAngle(spin * 6);
+    if (mode === 'hurt') this.hearts.forEach((heart) => (heart.y -= 18));
   }
 }

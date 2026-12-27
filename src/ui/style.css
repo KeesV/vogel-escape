@@ -255,6 +255,7 @@ kbd {
 
 #stick,
 #turbo,
+#peck,
 #deposit {
   display: none;
   position: absolute;
@@ -263,6 +264,7 @@ kbd {
 
 .touch #stick,
 .touch #turbo,
+.touch #peck,
 .touch #deposit {
   display: grid;
   place-items: center;
@@ -296,6 +298,17 @@ kbd {
   border-radius: 50%;
   font-size: 20px;
   padding: 0;
+}
+
+#peck {
+  right: max(24px, env(safe-area-inset-right));
+  bottom: calc(max(24px, env(safe-area-inset-bottom)) + 116px);
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  font-size: 20px;
+  padding: 0;
+  background: #c9493a;
 }
 
 #deposit {
@@ -737,6 +750,12 @@ input {
 
   #energy {
     width: 170px;
+  }
+
+  /* Next to the stick there is no space for it. */
+  #deposit {
+    right: max(24px, env(safe-area-inset-right));
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 232px);
   }
 
   #message {

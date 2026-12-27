@@ -45,6 +45,13 @@ Raakt een gevaar je, dan verlies je **precies 1 leven** (nooit meer).
 | 🔊 Speaker | staat keihard, je wordt een beetje doof |
 | 🪰 Vliegenmepper | iemand probeert je te meppen |
 
+### De kat verslaan
+
+- Met de knop **Pikken** (op de computer **F**) pikt de vogel naar wat vlak vóór zijn snavel is. Pikken kost geen energie.
+- De kat heeft **2 levens**; je ziet ze als hartjes boven zijn kop.
+- **Eerste pik:** de kat schuift achteruit en is even duizelig. Dan kan hij je niks doen.
+- **Tweede pik:** de kat is **verslagen** en blijft liggen zolang je in dit huis bent. Begin je het huis opnieuw, dan is hij er weer.
+
 ## 6. Kamers
 
 Elk huis is een **doolhof van kamers**. Je kiest zelf je route naar de **grote deur** (uitgang); je hoeft niet alle kamers te kopen.
@@ -90,7 +97,7 @@ Meestal iets goeds, soms een valstrik:
 - **Drie plekken:** je mag tegelijk één ding op je hoofd, één om je buik en één aan je poten dragen. Niets om de nek.
 - **Dure kleren:** hebben een kracht, bijvoorbeeld:
   - 🎧 **Koptelefoon** — speaker doet je niks
-  - 🧤 **Ovenwantjes** — kookplaat doet je niks
+  - 🧤 **Ovenwantjes** (aan je poten, dus in plaats van sportschoentjes) — kookplaat doet je niks
   - 🪖 **Helmpje** — vliegenmepper doet je minder
   - 👟 **Sportschoentjes** — je wordt minder snel moe
   - 🦸 **Superheldenpak** — **megaturbo**: zit je op de grond of op een kast, dan schiet je met één druk op turbo de hele kamer door. In de lucht blijft het de gewone turbo. De megaturbo kost meer energie.

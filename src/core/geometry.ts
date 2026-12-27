@@ -20,3 +20,9 @@ export function overlaps(a: Rect, b: Rect, margin = 0): boolean {
 export function contains(rect: Rect, p: Point): boolean {
   return p.x >= rect.x && p.x <= rect.x + rect.w && p.y >= rect.y && p.y <= rect.y + rect.h;
 }
+
+/** The spot a bird can peck: right in front of its beak, and a bit below. */
+export function peckArea(bird: Point, facesLeft: boolean): Rect {
+  const reach = 84;
+  return { x: facesLeft ? bird.x - reach : bird.x, y: bird.y - 34, w: reach, h: 84 };
+}

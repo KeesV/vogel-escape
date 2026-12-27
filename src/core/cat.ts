@@ -7,6 +7,12 @@ export const CAT = {
   jumpHeight: 120,
   jumpReach: 200,
   height: 92,
+  lives: 2,
+  /** Time it is dizzy after a peck; it does nothing then and cannot be pecked again. */
+  hurtSeconds: 1.5,
+  /** How far a peck throws it back, and how long that takes. */
+  knockBack: 90,
+  knockBackSeconds: 0.3,
 } as const;
 
 /** What makes a cat easy or hard; differs per level. */
@@ -19,7 +25,7 @@ export interface CatSettings {
   restSeconds: number;
 }
 
-export type CatMode = 'walk' | 'crouch' | 'jump' | 'rest';
+export type CatMode = 'walk' | 'crouch' | 'jump' | 'rest' | 'hurt' | 'beaten';
 
 /** A cat that patrols the floor, crouches as a warning and then jumps at the bird. */
 export class Cat {
@@ -28,9 +34,11 @@ export class Cat {
   height = 0;
   facing: 1 | -1 = 1;
   mode: CatMode = 'walk';
+  lives: number = CAT.lives;
   private time = 0;
   private jumpFrom = 0;
   private jumpTo = 0;
+  private knock = 0;
 
   constructor(
     private readonly minX: number,
@@ -38,6 +46,23 @@ export class Cat {
     private readonly settings: CatSettings,
   ) {
     this.x = (minX + maxX) / 2;
+  }
+
+  /** A dizzy or beaten cat cannot hurt the bird. */
+  get harmless(): boolean {
+    return this.mode === 'hurt' || this.mode === 'beaten';
+  }
+
+  /** A peck from a bird at `birdX` costs one life; false when it does not count. */
+  peck(birdX: number): boolean {
+    if (this.harmless) return false;
+    this.lives--;
+    this.knock = birdX < this.x ? 1 : -1;
+    this.facing = birdX < this.x ? -1 : 1;
+    const { height } = this;
+    this.switchTo(this.lives > 0 ? 'hurt' : 'beaten');
+    this.height = height;
+    return true;
   }
 
   /** `bird` is relative to the floor (y = height above it), or null when it is elsewhere. */
@@ -67,7 +92,21 @@ export class Cat {
       }
       case 'rest':
         if (this.time >= this.settings.restSeconds) this.switchTo('walk');
+        break;
+      case 'hurt':
+        this.fallBack(dt);
+        if (this.time >= CAT.hurtSeconds) this.switchTo('walk');
+        break;
+      case 'beaten':
+        this.fallBack(dt);
     }
+  }
+
+  private fallBack(dt: number): void {
+    this.height = Math.max(0, this.height - 400 * dt);
+    if (this.time > CAT.knockBackSeconds) return;
+    const x = this.x + (this.knock * CAT.knockBack * dt) / CAT.knockBackSeconds;
+    this.x = Math.min(this.maxX, Math.max(this.minX, x));
   }
 
   private walk(dt: number): void {

@@ -19,6 +19,7 @@ npm run dev
 | Pijltjes of WASD                           | vliegen; ⬇ als je op een plank zit: erdoorheen zakken |
 | Spatie                                     | turbo-flap (kost extra energie)                       |
 | Spatie, zittend met het superheldenpak aan | megaturbo: de hele kamer door                         |
+| F                                          | pikken: twee keer raak en de kat is verslagen         |
 | E of Enter, vasthouden                     | zaadjes in het bakje leggen                           |
 | P of Escape                                | pauze                                                 |
 

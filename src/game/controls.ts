@@ -1,4 +1,6 @@
-type Action = 'left' | 'right' | 'up' | 'down' | 'turbo' | 'deposit';
+/** Things that happen once per press. */
+type Tap = 'turbo' | 'peck';
+type Action = 'left' | 'right' | 'up' | 'down' | 'deposit' | Tap;
 
 const KEYS: Record<string, Action> = {
   ArrowLeft: 'left',
@@ -10,6 +12,7 @@ const KEYS: Record<string, Action> = {
   ArrowDown: 'down',
   KeyS: 'down',
   Space: 'turbo',
+  KeyF: 'peck',
   KeyE: 'deposit',
   Enter: 'deposit',
 };
@@ -20,14 +23,14 @@ export class Controls {
   private readonly held = new Set<string>();
   private readonly stick = { x: 0, y: 0 };
   private touchDeposit = false;
-  private turboQueued = false;
+  private readonly taps = new Set<Tap>();
 
   constructor(private readonly root: HTMLElement) {
     window.addEventListener('keydown', (e) => {
       const action = KEYS[e.code];
       if (!this.active || !action || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault();
-      if (action === 'turbo' && !e.repeat) this.turboQueued = true;
+      if ((action === 'turbo' || action === 'peck') && !e.repeat) this.taps.add(action);
       this.held.add(e.code);
     });
     window.addEventListener('keyup', (e) => this.held.delete(e.code));
@@ -57,16 +60,16 @@ export class Controls {
     return this.touchDeposit || this.isHeld('deposit');
   }
 
-  takeTurbo(): boolean {
-    const turbo = this.turboQueued;
-    this.turboQueued = false;
-    return turbo;
+  /** Whether this was pressed since the last time you asked. */
+  take(tap: Tap): boolean {
+    return this.taps.delete(tap);
   }
 
   private reset(): void {
     this.held.clear();
     this.stick.x = this.stick.y = 0;
-    this.touchDeposit = this.turboQueued = false;
+    this.touchDeposit = false;
+    this.taps.clear();
   }
 
   private isHeld(action: Action): boolean {
@@ -100,7 +103,9 @@ export class Controls {
       knob.style.transform = '';
     });
 
-    root.querySelector('#turbo')!.addEventListener('pointerdown', () => (this.turboQueued = true));
+    for (const tap of ['turbo', 'peck'] as const) {
+      root.querySelector(`#${tap}`)!.addEventListener('pointerdown', () => this.taps.add(tap));
+    }
     const deposit = root.querySelector<HTMLElement>('#deposit')!;
     deposit.addEventListener('pointerdown', (e) => {
       deposit.setPointerCapture(e.pointerId);

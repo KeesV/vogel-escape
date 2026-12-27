@@ -8,6 +8,7 @@ import {
   SUPERPOWER_SECONDS,
 } from '../src/core/balance';
 import { CAT, Cat } from '../src/core/cat';
+import { overlaps, peckArea } from '../src/core/geometry';
 import { LEDGE_HEIGHT } from '../src/core/house';
 import {
   cleanName,
@@ -132,6 +133,36 @@ describe('Cat', () => {
   it('leaves birds alone that are high up or in another room', () => {
     expect(watch({ x: 400, y: LEDGE_HEIGHT }).modes).toEqual(['walk']);
     expect(watch(null).modes).toEqual(['walk']);
+  });
+
+  it('is dizzy after one peck and beaten after two', () => {
+    const cat = new Cat(0, 700, levelConfig(LAST_LEVEL).cat);
+    const start = cat.x;
+    expect(cat.peck(start - 60)).toBe(true);
+    expect(cat).toMatchObject({ lives: 1, harmless: true });
+    expect(cat.peck(start - 60)).toBe(false);
+
+    const close = () => ({ x: cat.x - 60, y: 40 });
+    for (let t = 0; t < CAT.hurtSeconds - 0.1; t += 0.05) cat.update(0.05, close());
+    expect(cat.x).toBeGreaterThan(start + CAT.knockBack / 2);
+    expect(cat.harmless).toBe(true);
+    for (let t = 0; t < 0.3; t += 0.05) cat.update(0.05, close());
+    expect(cat.harmless).toBe(false);
+
+    expect(cat.peck(cat.x + 60)).toBe(true);
+    for (let i = 0; i < 400; i++) cat.update(0.05, close());
+    expect(cat).toMatchObject({ mode: 'beaten', lives: 0, harmless: true, height: 0 });
+    expect(cat.peck(cat.x)).toBe(false);
+  });
+
+  it('can be pecked before it touches the bird, but only in front of the beak', () => {
+    const bird = { x: 300, y: 400 };
+    const catAt = (x: number) => ({ x: x - 26, y: 360, w: 52, h: 76 });
+    const birdBox = { x: bird.x - 16, y: bird.y - 5, w: 32, h: 27 };
+    expect(overlaps(birdBox, catAt(375))).toBe(false);
+    expect(overlaps(peckArea(bird, false), catAt(375))).toBe(true);
+    expect(overlaps(peckArea(bird, true), catAt(375))).toBe(false);
+    expect(overlaps(peckArea(bird, true), catAt(225))).toBe(true);
   });
 
   it('cannot reach a door ledge', () => {

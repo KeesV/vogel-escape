@@ -140,14 +140,14 @@ test('the game starts without the film when that does not load', async ({ page }
 });
 
 test('clothes from the shop are paid, worn and kept', async ({ page }) => {
-  await page.goto('/?debug&seed=7&level=2&shop&savings=40');
+  await page.goto('/?debug&seed=7&level=2&shop&savings=37');
   await page.getByLabel('Hoe heet jouw vogel?').fill('Pip');
   await page.getByRole('button', { name: 'Start' }).click();
   const purse = page.locator('#shop-purse b');
 
   await page.getByRole('button', { name: 'Superheldenpak' }).click();
-  await expect(purse).toHaveText('40');
-  await page.getByRole('button', { name: 'Koop voor 30 zaadjes' }).click();
+  await expect(purse).toHaveText('37');
+  await page.getByRole('button', { name: 'Koop voor 27 zaadjes' }).click();
   await expect(purse).toHaveText('10');
   await page.getByRole('button', { name: 'Sportschoentjes' }).click();
   await expect(page.getByRole('button', { name: 'Nog 10 zaadjes sparen' })).toBeDisabled();
@@ -173,6 +173,39 @@ test('clothes from the shop are paid, worn and kept', async ({ page }) => {
     .poll(async () => (await birdPosition(page))!.x)
     .toBeGreaterThan(room.x + room.w - 60);
   expect((await birdPosition(page))!.x).toBeLessThan(room.x + room.w);
+});
+
+test('two pecks beat the cat, and then it is harmless', async ({ page }) => {
+  await startGame(page);
+  /** Hangs the bird right in front of the cat, which then goes on by itself. */
+  const peck = () =>
+    page.evaluate(() => {
+      const { bird, cats } = window.vogelEscape.scene.getScene<HouseScene>('house');
+      const { x, hitBox } = cats[0]!;
+      bird.body!.reset(x - 70, hitBox.y + 40);
+      bird.setFlipX(false);
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF' }));
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyF' }));
+    });
+  const lives = () =>
+    page.evaluate(() => {
+      const { cats, vitals } = window.vogelEscape.scene.getScene<HouseScene>('house');
+      return { cat: cats[0]!.lives, harmless: cats[0]!.harmless, bird: vitals.lives };
+    });
+
+  await peck();
+  await expect.poll(lives).toEqual({ cat: 1, harmless: true, bird: 3 });
+  await expect.poll(async () => (await lives()).harmless).toBe(false);
+  await peck();
+  await expect.poll(lives).toEqual({ cat: 0, harmless: true, bird: 3 });
+  await expect(page.getByText('Pip heeft de kat verslagen!')).toBeVisible();
+
+  await page.evaluate(() => {
+    const { bird, cats } = window.vogelEscape.scene.getScene<HouseScene>('house');
+    bird.body!.reset(cats[0]!.x, cats[0]!.hitBox.y + 40);
+  });
+  await page.waitForTimeout(600);
+  expect((await lives()).bird).toBe(3);
 });
 
 test('without lives the same house starts again with only the savings', async ({ page }) => {
