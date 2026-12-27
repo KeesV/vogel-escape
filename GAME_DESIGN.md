@@ -6,7 +6,7 @@ Bedacht door **Lucas** (gameplay & idee) en **Kees** (techniek), samen met **de 
 
 ## 1. Het verhaal
 
-- Elk level begint met een **filmpje**: de vogel vliegt vrolijk rond, ziet door een open raam **iets lekkers** (koekje, appeltaart, zonnebloempitten, kaas of pannenkoek), vliegt naar binnen en — **BAM!** — het raam valt dicht (iemand vindt het te koud, of het valt gewoon dicht).
+- Elk level begint met een **filmpje**: de vogel vliegt vrolijk rond, ziet door een open raam **iets lekkers** (koekje, appeltaart, zonnebloempitten, kaas of pannenkoek; in elk spel in een andere volgorde), vliegt naar binnen en — **BAM!** — het raam valt dicht (iemand vindt het te koud, of het valt gewoon dicht).
 - De vogel moet uit het huis **ontsnappen**.
 - Na het ontsnappen vliegt hij in een filmpje naar het volgende huis (= volgende level).
 - Er zijn **30 levels**.
@@ -51,7 +51,7 @@ Raakt een gevaar je, dan verlies je **precies 1 leven** (nooit meer).
 - De kat heeft **2 levens**; je ziet ze als hartjes boven zijn kop.
 - **Eerste pik:** de kat schuift achteruit en is even duizelig. Dan kan hij je niks doen.
 - **Tweede pik:** de kat is **verslagen** en valt in slaap. Je krijgt **2 zaadjes**.
-- Na **20 seconden** wordt hij weer wakker, met 2 levens. Vlak daarvoor zie je hem al bewegen.
+- Na een tijdje wordt hij weer wakker, met 2 levens. In elk volgend huis gaat dat sneller: van **10 seconden** in huis 1 tot **6 seconden** in huis 12, en later tot 4 seconden in huis 30. Vlak daarvoor zie je hem al bewegen.
 
 ### Vuur
 

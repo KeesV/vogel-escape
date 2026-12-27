@@ -69,7 +69,8 @@ niet voor elke vogel opnieuw te tekenen.
 **Klaar als:** alle twaalf huizen altijd uit te spelen zijn, ook zonder ovenwantjes.
 
 **Zo is het geworden:** de generator kan nu huizen van 4 tot 8 kamers maken, met een route die per level
-in `balance.ts` staat. De vijf filmpjes komen vanaf huis 6 opnieuw langs.
+in `balance.ts` staat. De vijf filmpjes komen in willekeurige volgorde langs.
+Later maken we er meer.
 
 ## 👉 Versie 5: Nieuwe vogels
 

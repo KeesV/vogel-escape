@@ -13,8 +13,6 @@ export const CAT = {
   /** How far a peck throws it back, and how long that takes. */
   knockBack: 90,
   knockBackSeconds: 0.3,
-  /** A beaten cat sleeps this long and then gets up with all its lives. */
-  sleepSeconds: 20,
 } as const;
 
 /** What makes a cat easy or hard; differs per level. */
@@ -25,6 +23,8 @@ export interface CatSettings {
   /** How long it warns before it jumps. */
   crouchSeconds: number;
   restSeconds: number;
+  /** A beaten cat sleeps this long and then gets up with all its lives. */
+  sleepSeconds: number;
 }
 
 export type CatMode = 'walk' | 'crouch' | 'jump' | 'rest' | 'hurt' | 'beaten';
@@ -52,7 +52,7 @@ export class Cat {
 
   /** Seconds until a beaten cat gets up, or null while it is on its feet. */
   get secondsUntilAwake(): number | null {
-    return this.mode === 'beaten' ? CAT.sleepSeconds - this.time : null;
+    return this.mode === 'beaten' ? this.settings.sleepSeconds - this.time : null;
   }
 
   /** A dizzy or beaten cat cannot hurt the bird. */
@@ -106,7 +106,7 @@ export class Cat {
         break;
       case 'beaten':
         this.fallBack(dt);
-        if (this.time >= CAT.sleepSeconds) {
+        if (this.time >= this.settings.sleepSeconds) {
           this.lives = CAT.lives;
           this.switchTo('walk');
         }

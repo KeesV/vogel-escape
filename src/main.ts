@@ -186,7 +186,7 @@ function askName(audio: GameAudio): void {
 
 function prepareFilm(current: SaveGame): void {
   const level = currentLevel(current);
-  if (current.filmSeen < level) void film.prepare(treatOf(level).file);
+  if (current.filmSeen < level) void film.prepare(treatOf(level, current.seed).file);
 }
 
 /** Shows how the bird got into this house, but only the first time. */
@@ -199,7 +199,7 @@ async function enterHouse(current: SaveGame, audio: GameAudio): Promise<void> {
     return;
   }
   leaveHouse(audio);
-  await film.show(treatOf(level).file, [
+  await film.show(treatOf(level, current.seed).file, [
     { at: FILM.spot, play: () => audio.play('bonus', 0.4) },
     { at: FILM.dart, play: () => audio.play('flap', 0.9, 0.7) },
     { at: FILM.slam, play: () => audio.play('slam', 1) },
@@ -324,7 +324,7 @@ function showEscaped(current: SaveGame, seeds: number, audio: GameAudio): void {
   panel.show({
     bird: portrait('up', next),
     title: `${current.birdName} is ontsnapt!`,
-    text: `Goed gedaan! ${saved} Maar mmm, wat ruikt daar zo lekker? Het lijkt wel ${treatOf(level).text}!`,
+    text: `Goed gedaan! ${saved} Maar mmm, wat ruikt daar zo lekker? Het lijkt wel ${treatOf(level, next.seed).text}!`,
     buttons: [toShop, stop],
   });
 }

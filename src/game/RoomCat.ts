@@ -7,7 +7,9 @@ import { DEPTH, label } from './drawHouse';
 
 const SCALE = 0.46;
 /** A sleeping cat starts to move this long before it gets up. */
-const STIR_SECONDS = 3;
+const STIR_SECONDS = 1.2;
+/** First it sees stars, then it sleeps. */
+const STAR_SECONDS = 1;
 
 const ANIMATION: Record<CatMode, string> = {
   walk: 'cat-walk',
@@ -32,7 +34,7 @@ export class RoomCat {
     scene: Phaser.Scene,
     readonly room: Room,
     range: { minX: number; maxX: number },
-    settings: CatSettings,
+    private readonly settings: CatSettings,
     private readonly audio: GameAudio,
   ) {
     this.cat = new Cat(range.minX, range.maxX, settings);
@@ -92,7 +94,7 @@ export class RoomCat {
     });
     const spin = Math.sin(this.sprite.scene.time.now / 150);
     const awakeIn = this.cat.secondsUntilAwake;
-    const asleep = awakeIn !== null && awakeIn < CAT.sleepSeconds - 3;
+    const asleep = awakeIn !== null && awakeIn < this.settings.sleepSeconds - STAR_SECONDS;
     this.stars.setText(asleep ? 'z z Z' : '★  ★  ★');
     const stirs = awakeIn !== null && awakeIn < STIR_SECONDS;
     this.sprite.setAngle(stirs ? spin * 5 : 0);

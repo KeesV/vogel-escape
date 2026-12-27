@@ -151,12 +151,18 @@ describe('Cat', () => {
     expect(cat.harmless).toBe(false);
 
     expect(cat.peck(cat.x + 60)).toBe(true);
-    for (let t = 0; t < CAT.sleepSeconds - 0.5; t += 0.05) cat.update(0.05, close());
+    for (let t = 0; t < levelConfig(LAST_LEVEL).cat.sleepSeconds - 0.5; t += 0.05)
+      cat.update(0.05, close());
     expect(cat).toMatchObject({ mode: 'beaten', lives: 0, harmless: true, height: 0 });
     expect(cat.peck(cat.x)).toBe(false);
 
     for (let t = 0; t < 1; t += 0.05) cat.update(0.05, null);
     expect(cat).toMatchObject({ mode: 'walk', lives: CAT.lives, harmless: false });
+  });
+
+  it('wakes up faster in every next house', () => {
+    const times = Array.from({ length: LAST_LEVEL }, (_, i) => levelConfig(i + 1).cat.sleepSeconds);
+    times.slice(1).forEach((time, i) => expect(time).toBeLessThan(times[i]!));
   });
 
   it('can be pecked before it touches the bird, but only in front of the beak', () => {
