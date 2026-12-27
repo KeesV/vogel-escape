@@ -309,6 +309,108 @@ test('flames burn the bird, but not with oven mitts', async ({ page }) => {
   expect(await hangAboveStove()).toEqual({ lives: 3, level: 6 });
 });
 
+test('closing the page halfway through a house loses nothing', async ({ page }) => {
+  await startGame(page, 3);
+  await sitAtDoor(page, 'door-1');
+  await page.keyboard.down('e');
+  await passTime(page, 3);
+  await page.keyboard.up('e');
+  const progress = () =>
+    page.evaluate(() => {
+      const { run, vitals, bird, pickups } = window.vogelEscape.scene.getScene<HouseScene>('house');
+      const { x } = bird;
+      return { ...run.progress, lives: vitals.lives, seeds: pickups.length, x: Math.round(x) };
+    });
+  await page.evaluate(() => {
+    const { run, vitals, bird } = window.vogelEscape.scene.getScene<HouseScene>('house');
+    vitals.hit();
+    // Take a seed along from the room behind the door.
+    const seed = run.house.rooms.find((room) => room.id !== 0 && room.seeds.length > 0)!.seeds[0]!;
+    run.visit(run.house.rooms.find((room) => room.seeds.includes(seed))!.id);
+    bird.body!.reset(seed.x, seed.y - 25);
+  });
+  await passTime(page, 1.2);
+  const before = await progress();
+  expect(before.lives).toBe(2);
+  expect(before.collected.length).toBeGreaterThan(0);
+
+  await page.reload();
+  await expect(page.getByText('Pip is midden in huis 3')).toBeVisible();
+  await page.getByRole('button', { name: 'Speel verder als Pip' }).click();
+  await expect.poll(() => birdPosition(page)).not.toBeNull();
+  expect(await progress()).toEqual(before);
+  expect(await doorIsOpen(page, 'door-1')).toBe(true);
+
+  // Losing all lives still means starting this house again.
+  await page.evaluate(() => {
+    const { vitals } = window.vogelEscape.scene.getScene<HouseScene>('house');
+    vitals.lives = 0;
+  });
+  await expect(page.getByRole('heading', { name: 'O nee!' })).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Speel verder als Pip' }).click();
+  await expect.poll(() => birdPosition(page)).not.toBeNull();
+  expect(await progress()).toMatchObject({ lives: 3, wallet: 5, collected: [], deposits: {} });
+});
+
+test('a speaker costs a life, until it is broken with the hammer from the shop', async ({
+  page,
+}) => {
+  /** Keeps the bird next to the speaker, long enough for a few waves. */
+  const listen = () =>
+    page.evaluate(() => {
+      const { bird, speakers, vitals, sys, time } =
+        window.vogelEscape.scene.getScene<HouseScene>('house');
+      const { area } = speakers[0]!;
+      const step = 1000 / 60;
+      for (let t = 0; t < 14_000 && vitals.lives === 3; t += step) {
+        bird.body!.reset(area.x + area.w / 2, area.y - 90);
+        sys.step(time.now + step, step);
+      }
+      return vitals.lives;
+    });
+  const hammer = async () => {
+    for (let i = 0; i < 3; i++) {
+      await page.evaluate(() => {
+        const { bird, speakers } = window.vogelEscape.scene.getScene<HouseScene>('house');
+        const { area } = speakers[0]!;
+        bird.body!.reset(area.x - 40, area.y + 40);
+        bird.setFlipX(false);
+        window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF' }));
+        window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyF' }));
+      });
+      await passTime(page, 0.5);
+    }
+    return page.evaluate(
+      () => window.vogelEscape.scene.getScene<HouseScene>('house').speakers[0]!.isBroken,
+    );
+  };
+
+  await startGame(page, 13);
+  expect(await listen()).toBe(2);
+  expect(await hammer()).toBe(false);
+  await expect(page.getByText('Met een hamertje uit de shop')).toBeVisible();
+
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/?debug&seed=7&level=13&shop&savings=10');
+  await page.getByLabel('Hoe heet jouw vogel?').fill('Pip');
+  await page.getByRole('button', { name: 'Start' }).click();
+  // Ten seeds are not enough, but the bank helps.
+  await page.getByRole('button', { name: 'Hamertje' }).click();
+  await expect(page.getByRole('button', { name: 'Nog 10 zaadjes sparen' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Lenen', exact: true }).click();
+  await expect(page.locator('#bank-text')).toContainText('Je moet nog 12 zaadjes terugbetalen');
+  await page.getByRole('button', { name: 'Koop voor 20 zaadjes' }).click();
+  await page.getByRole('button', { name: '2 zaadjes afbetalen' }).click();
+  await expect(page.locator('#bank-text')).toContainText('Je moet nog 10 zaadjes terugbetalen');
+  await expect(page.locator('#shop-purse b')).toHaveText('0');
+  await page.getByRole('button', { name: 'Vlieg naar huis 13' }).click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await expect.poll(() => birdPosition(page)).not.toBeNull();
+  expect(await hammer()).toBe(true);
+  expect(await listen()).toBe(3);
+});
+
 test('without lives the same house starts again with only the savings', async ({ page }) => {
   await startGame(page);
   await page.evaluate(() => {

@@ -33,6 +33,7 @@ Bedacht door **Lucas** (gameplay & idee) en **Kees** (techniek), samen met **de 
 - Je hebt **3 levens** ❤️❤️❤️.
 - **Energiebalk leeg:** elke **5 seconden** verlies je 1 leven. Na 15 seconden zonder rust ben je dood. Uitrusten stopt het levensverlies.
 - **Dood** (alle levens op): je begint **hetzelfde huis opnieuw**. De zaadjes die je **in dit huis** gevonden hebt ben je kwijt; je spaarpot, kleren en vogels houd je.
+- **Stoppen of pagina dicht?** Dan ga je later verder waar je was, midden in het huis, met dezelfde zaadjes, deuren, energie en levens.
 
 ## 5. Gevaren
 
@@ -50,6 +51,7 @@ Raakt een gevaar je, dan verlies je **precies 1 leven** (nooit meer).
 - Met de knop **Pikken** (op de computer **F**) pikt de vogel naar wat vlak vóór zijn snavel is. Pikken kost geen energie.
 - De kat heeft **2 levens**; je ziet ze als hartjes boven zijn kop.
 - **Eerste pik:** de kat schuift achteruit en is even duizelig. Dan kan hij je niks doen.
+- De **adelaar** is zo sterk dat één keer pikken genoeg is.
 - **Tweede pik:** de kat is **verslagen** en valt in slaap. Je krijgt **2 zaadjes**, maar alleen de eerste keer per kat.
 - Na een tijdje wordt hij weer wakker, met 2 levens. In elk volgend huis gaat dat sneller: van **10 seconden** in huis 1 tot **6 seconden** in huis 12, en later tot 4 seconden in huis 30. Vlak daarvoor zie je hem al bewegen.
 
@@ -60,6 +62,16 @@ Raakt een gevaar je, dan verlies je **precies 1 leven** (nooit meer).
 - Alleen de vlammen doen pijn. Je kunt dus altijd op het goede moment langs, en er liggen soms zaadjes op het fornuis.
 - In hogere huizen is het vuur korter rustig en brandt het langer.
 
+### Speaker
+
+- Staat vanaf huis 13 in één of meer gewone kamers. Daar is dan geen kat en geen vuur.
+- Kom je binnen, dan is het eerst stil. Daarna trilt de speaker (een "!") en dan komen de **geluidsgolven**: ringen die groter worden, met **openingen** erin. Vlieg door een opening.
+- Bij de volgende golf zitten de openingen op de andere plekken.
+- Raak = 1 leven kwijt, en je hoort **4 seconden** bijna niks.
+- Vanaf huis 15 komen er twee golven achter elkaar, en in hogere huizen komen ze verder.
+- 🎧 Met de **koptelefoon** doen de golven niks.
+- 🔨 Met het **hamertje** sla je de speaker kapot: vlieg ernaartoe en gebruik **drie keer Pikken**. Hij blijft kapot zolang je in dit huis bent.
+
 ## 6. Kamers
 
 Elk huis is een **doolhof van kamers**. Je kiest zelf je route naar de **grote deur** (uitgang); je hoeft niet alle kamers te kopen.
@@ -68,7 +80,7 @@ Elk huis is een **doolhof van kamers**. Je kiest zelf je route naar de **grote d
 |---|---|
 | Gewone kamer | zaadjes, meubels, misschien gevaren |
 | Lege kamer | **helemaal niks** — geen zaadjes, geen gevaren, geen meubels. Komt in **elk** level voor. |
-| Keuken | een **kookplaat**, meubels en zaadjes; vanaf huis 11 loopt er ook een kat |
+| Keuken | een **kookplaat**, meubels en zaadjes; in huis 11 en 12 loopt er ook een kat |
 | Slaapkamer | een **bed** om helemaal uit te rusten |
 | Verrassingskamer | duurder dan een gewone kamer; je weet niet wat erin zit (zie hieronder) |
 | Geheime winkel | soms in een huis; speciale spullen |
@@ -103,9 +115,10 @@ Meestal iets goeds, soms een valstrik:
 ### Kleren
 
 - **Goedkope kleren:** alleen om mooi te zijn (hoedje, zonnebril, truitje…).
-- **Drie plekken:** je mag tegelijk één ding op je hoofd, één om je buik en één aan je poten dragen. Niets om de nek.
+- **Drie plekken:** je mag tegelijk één ding op je hoofd, één om je buik en één aan je poten dragen. Niets om de nek. Gereedschap houd je in je **snavel**, dat kan er altijd bij.
 - **Dure kleren:** hebben een kracht, bijvoorbeeld:
-  - 🎧 **Koptelefoon** — speaker doet je niks
+  - 🎧 **Koptelefoon** (25) — speaker doet je niks
+  - 🔨 **Hamertje** (20, in je snavel) — sla een speaker kapot
   - 🧤 **Ovenwantjes** (aan je poten, dus in plaats van sportschoentjes) — kookplaat doet je niks
   - 🪖 **Helmpje** — vliegenmepper doet je minder
   - 👟 **Sportschoentjes** — je wordt minder snel moe
@@ -121,7 +134,7 @@ Je begint met de **mus**. Andere vogels zijn niet beter, maar **anders**.
 |---|---|---|
 | 🐦 Mus (start) | klein, past door kleine gaatjes: een gratis sluipweg | niks bijzonders |
 | 🦆 Eend (40) | zwemt in bad en aquarium: rust daar **helemaal** uit, en katten durven er niet te komen | langzaam |
-| 🦅 Adelaar (60) | supersnel, de kat vlucht voor hem en doet hem niks | sneller moe, past niet door gaatjes |
+| 🦅 Adelaar (60) | supersnel, de kat vlucht voor hem, doet hem niks en is in één keer verslagen | sneller moe, past niet door gaatjes |
 | 🦜 Papegaai | kan praten en mensen afleiden (vliegenmepper even stil) | duur |
 | 🦩 Flamingo | staat op één poot en kan **overal** uitrusten | opvallend roze, gevaren zien hem sneller |
 | 🪶 Reiger | lange snavel: pakt zaadjes van ver en uit kieren | lange poten, botst sneller, lastiger te besturen |
@@ -140,6 +153,7 @@ Je begint met de **mus**. Andere vogels zijn niet beter, maar **anders**.
 - Geen lening? Dan zie je alleen de knop **"Lenen"**.
 - Wel een lening? Dan zie je de knop **"Afbetalen"**. Druk je erop, dan gaan je zaadjes naar de bank. Afbetalen mag wanneer je wilt en met zoveel als je hebt.
 - Is de lening helemaal afbetaald, dan verdwijnt "Afbetalen" en zie je weer alleen "Lenen".
+- Je kiest zelf hoeveel je leent, met − en +. Lenen is voor extra kamers en voor spullen in de shop.
 - **Eén lening tegelijk.**
 - **Geen rente:** je betaalt precies terug wat je leent.
 - **Maximum:** zoveel als **één gewone kamer in het huidige level** kost.
@@ -150,7 +164,7 @@ Je begint met de **mus**. Andere vogels zijn niet beter, maar **anders**.
 |---|---|
 | 🟢 1–5 | kleine huizen (4–5 kamers), alleen de **kat**, veel zitplekken |
 | 🟡 6–12 | grotere huizen (6–8 kamers), **kookplaat** erbij, vanaf huis 7 ook de **open haard** |
-| 🟠 13–20 | **speaker** erbij, minder zitplekken, duurdere kamers |
+| 🟠 13–20 | huizen met 7 of 8 kamers, **speaker** erbij, minder zitplekken, duurdere kamers |
 | 🔴 21–29 | **vliegenmepper** erbij, grote huizen, alle gevaren door elkaar |
 | 🏆 30 | het allergrootste huis met alles erin + eindfilmpje |
 

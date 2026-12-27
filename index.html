@@ -58,7 +58,19 @@
               <button id="shop-action" type="button" hidden></button>
               <button id="shop-leave" type="button"></button>
             </div>
-            <div id="shop-shelves"></div>
+            <div id="shop-stock">
+              <div id="shop-shelves"></div>
+              <section id="bank" aria-labelledby="bank-title">
+                <h2 id="bank-title">De bank</h2>
+                <p id="bank-text" role="status"></p>
+                <div id="bank-amount">
+                  <button id="bank-less" type="button" aria-label="Minder lenen">−</button>
+                  <b></b>
+                  <button id="bank-more" type="button" aria-label="Meer lenen">+</button>
+                </div>
+                <button id="bank-action" type="button"></button>
+              </section>
+            </div>
           </div>
         </div>
       </section>
@@ -89,7 +101,7 @@
             </div>
             <div>
               <dt>F</dt>
-              <dd>de kat pikken</dd>
+              <dd>pikken naar de kat</dd>
             </div>
             <div>
               <dt>Even stilzitten</dt>

@@ -2,21 +2,47 @@ import { exitPath, type Door, type House } from './house';
 
 export type DepositResult = 'deposited' | 'opened' | 'noSeeds' | 'reserved' | 'alreadyOpen';
 
+/** What happened so far in a house, in a form that can be saved. */
+export interface RunProgress {
+  wallet: number;
+  collected: string[];
+  /** Seeds in the bowl per door. */
+  deposits: Record<string, number>;
+  visited: number[];
+}
+
 /** One attempt at a house: which seeds were found and which doors are open. */
 export class HouseRun {
   wallet: number;
-  private readonly collected = new Set<string>();
-  private readonly deposits = new Map<string, number>();
+  private readonly collected: Set<string>;
+  private readonly deposits: Map<string, number>;
   /** Rooms the bird got into, also through a gap without paying. */
-  private readonly visited = new Set<number>();
+  private readonly visited: Set<number>;
   private readonly path: Door[];
 
   constructor(
     readonly house: House,
     savings: number,
+    progress?: RunProgress,
   ) {
-    this.wallet = savings;
+    this.wallet = progress?.wallet ?? savings;
+    this.collected = new Set(progress?.collected);
+    this.deposits = new Map(Object.entries(progress?.deposits ?? {}));
+    this.visited = new Set(progress?.visited);
     this.path = exitPath(house);
+  }
+
+  get progress(): RunProgress {
+    return {
+      wallet: this.wallet,
+      collected: [...this.collected],
+      deposits: Object.fromEntries(this.deposits),
+      visited: [...this.visited],
+    };
+  }
+
+  hasCollected(seedId: string): boolean {
+    return this.collected.has(seedId);
   }
 
   collect(seedId: string): boolean {

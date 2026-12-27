@@ -3,8 +3,8 @@
 Een spel van **Lucas** (idee en gameplay) en **Kees** (techniek). Je bent een mus die iets lekkers rook,
 naar binnen vloog en nu vastzit. Verzamel zaadjes, koop kamers en ontsnap door de grote deur!
 
-Dit is **versie 5**: een reis langs twaalf huizen die steeds groter en moeilijker worden, met voor elk
-huis een filmpje en na elk huis een shop vol kleren en vogels. Het hele plan staat in
+Dit is **versie 6**: een reis langs twintig huizen die steeds groter en moeilijker worden, met voor elk
+huis een filmpje en na elk huis een shop vol kleren en vogels, met een bank. Het hele plan staat in
 [GAME_DESIGN.md](GAME_DESIGN.md), en wat we wanneer bouwen in [ROADMAP.md](ROADMAP.md).
 
 ## Spelen
@@ -19,7 +19,7 @@ npm run dev
 | Pijltjes of WASD                           | vliegen; ⬇ als je op een plank zit: erdoorheen zakken |
 | Spatie                                     | turbo-flap (kost extra energie)                       |
 | Spatie, zittend met het superheldenpak aan | megaturbo: de hele kamer door                         |
-| F                                          | pikken: twee keer raak en de kat is verslagen         |
+| F                                          | pikken naar de kat, of een speaker kapot slaan        |
 | E of Enter, vasthouden                     | zaadjes in het bakje leggen                           |
 | P of Escape                                | pauze                                                 |
 

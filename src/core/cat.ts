@@ -70,10 +70,10 @@ export class Cat {
     return this.mode === 'hurt' || this.mode === 'beaten';
   }
 
-  /** A peck from a bird at `birdX` costs one life; false when it does not count. */
-  peck(birdX: number): boolean {
+  /** A peck from a bird at `birdX` costs `power` lives; false when it does not count. */
+  peck(birdX: number, power = 1): boolean {
     if (this.isDown) return false;
-    this.lives--;
+    this.lives = Math.max(0, this.lives - power);
     this.knock = birdX < this.x ? 1 : -1;
     this.facing = birdX < this.x ? -1 : 1;
     const { height } = this;

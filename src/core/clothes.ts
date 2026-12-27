@@ -1,9 +1,9 @@
-export type Slot = 'head' | 'belly' | 'feet';
+export type Slot = 'head' | 'belly' | 'feet' | 'beak';
 /**
  * `lightFeet`: gets tired more slowly. `megaTurbo`: a turbo from a standstill crosses the room.
- * `fireproof`: fire does nothing.
+ * `fireproof`: fire does nothing. `soundproof`: speakers do nothing. `smash`: pecks break speakers.
  */
-export type Power = 'lightFeet' | 'megaTurbo' | 'fireproof';
+export type Power = 'lightFeet' | 'megaTurbo' | 'fireproof' | 'soundproof' | 'smash';
 
 interface Clothing {
   slot: Slot;
@@ -36,6 +36,14 @@ export const CLOTHES = {
     inSentence: 'een zonnebril',
     price: 8,
     text: 'De coolste vogel van de straat.',
+  },
+  headphones: {
+    slot: 'head',
+    name: 'Koptelefoon',
+    inSentence: 'een koptelefoon',
+    price: 25,
+    text: 'Speakers doen je niks meer, hoe hard ze ook staan.',
+    power: 'soundproof',
   },
   'striped-shirt': {
     slot: 'belly',
@@ -74,6 +82,14 @@ export const CLOTHES = {
     price: 22,
     text: 'Kookplaten en open haarden doen je niks meer.',
     power: 'fireproof',
+  },
+  hammer: {
+    slot: 'beak',
+    name: 'Hamertje',
+    inSentence: 'een hamertje',
+    price: 20,
+    text: 'Sla een speaker kapot! Vlieg ernaartoe en gebruik drie keer Pikken.',
+    power: 'smash',
   },
 } satisfies Record<string, Clothing>;
 

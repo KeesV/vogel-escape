@@ -16,6 +16,8 @@ interface Bird {
   fitsGaps: boolean;
   /** Cats run away from it and never hurt it. */
   scaresCats: boolean;
+  /** Lives a cat loses per peck. */
+  peckPower: number;
 }
 
 /** No bird is simply better: each has something the others cannot do. */
@@ -31,6 +33,7 @@ export const BIRDS: Record<BirdId, Bird> = {
     swims: false,
     fitsGaps: true,
     scaresCats: false,
+    peckPower: 1,
   },
   duck: {
     name: 'Eend',
@@ -43,11 +46,12 @@ export const BIRDS: Record<BirdId, Bird> = {
     swims: true,
     fitsGaps: false,
     scaresCats: false,
+    peckPower: 1,
   },
   eagle: {
     name: 'Adelaar',
     price: 60,
-    strong: 'Supersnel, en katten zijn bang voor hem.',
+    strong: 'Supersnel. Katten zijn bang voor hem, en hij verslaat ze in één keer.',
     weak: 'Wordt sneller moe.',
     speed: 1.35,
     flyingCost: 1.7,
@@ -55,6 +59,7 @@ export const BIRDS: Record<BirdId, Bird> = {
     swims: false,
     fitsGaps: false,
     scaresCats: true,
+    peckPower: 2,
   },
 };
 

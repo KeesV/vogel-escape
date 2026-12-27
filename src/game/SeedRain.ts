@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { SEED_RAIN_COUNT } from '../core/balance';
+import type { Point } from '../core/geometry';
 import { floorY, type Room } from '../core/house';
 import { DEPTH } from './drawHouse';
 
@@ -14,6 +15,21 @@ interface FlyingSeed {
   hasHit: boolean;
 }
 
+type Hole = { x: number; w: number } | undefined;
+
+/** Closest place on the floor that is not above a hole. */
+function besideHole(x: number, hole: Hole): number {
+  if (!hole || x <= hole.x - 15 || x >= hole.x + hole.w + 15) return x;
+  return x < hole.x + hole.w / 2 ? hole.x - 20 : hole.x + hole.w + 20;
+}
+
+/** Where seed number `index` lies when the player comes back after the rain. */
+export function fallenSeedSpot(room: Room, hole: Hole, index: number): Point {
+  const { x, w } = room.rect;
+  const spread = x + 40 + (index * (w - 80)) / (SEED_RAIN_COUNT - 1);
+  return { x: besideHole(spread, hole), y: floorY(room) - 14 };
+}
+
 /** Seeds that are thrown through the surprise room and can be picked up once they lie still. */
 export class SeedRain {
   private readonly flying: FlyingSeed[] = [];
@@ -24,7 +40,7 @@ export class SeedRain {
     private readonly scene: Phaser.Scene,
     private readonly room: Room,
     /** Hole in the floor where seeds must not land. */
-    private readonly hole: { x: number; w: number } | undefined,
+    private readonly hole: Hole,
     private readonly onHit: () => void,
     private readonly onLanded: (image: Phaser.GameObjects.Image) => void,
   ) {}
@@ -71,12 +87,8 @@ export class SeedRain {
   private land(seed: FlyingSeed): void {
     const { image } = seed;
     this.flying.splice(this.flying.indexOf(seed), 1);
-    if (this.hole && image.x > this.hole.x - 15 && image.x < this.hole.x + this.hole.w + 15) {
-      const toLeft = image.x < this.hole.x + this.hole.w / 2;
-      image.x = toLeft ? this.hole.x - 20 : this.hole.x + this.hole.w + 20;
-    }
     image
-      .setPosition(image.x, floorY(this.room) - 14)
+      .setPosition(besideHole(image.x, this.hole), floorY(this.room) - 14)
       .setAngle(0)
       .setDepth(DEPTH.seed);
     this.onLanded(image);

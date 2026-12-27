@@ -19,8 +19,8 @@ Lucas en Kees mogen alles nog omgooien.
 | ✅ 3   | De shop                | shop, kleren en de megaturbo                         | 1–5    |
 | ✅ 4   | De hete keuken         | grotere huizen, kookplaat en open haard, ovenwantjes | 1–12   |
 | ✅ 5   | Nieuwe vogels          | eend en adelaar                                      | 1–12   |
-| 👉 6   | Herrie!                | speaker, koptelefoon, bank                           | 1–20   |
-| 7      | Pats!                  | vliegenmepper, helmpje, papegaai                     | 1–29   |
+| ✅ 6   | Herrie!                | speaker, koptelefoon, hamertje, bank                 | 1–20   |
+| 👉 7   | Pats!                  | vliegenmepper, helmpje, papegaai                     | 1–29   |
 | 8      | Gekke vogels           | flamingo, reiger, geheime winkel                     | 1–29   |
 | 9      | Het allergrootste huis | level 30 en het eindfilmpje                          | 1–30   |
 
@@ -84,16 +84,21 @@ Later maken we er meer.
 **Zo is het geworden:** alle kleren passen op alle vogels. Ben je dood, dan mag je eerst omkleden of een
 andere vogel kiezen die je al hebt.
 
-## 👉 Versie 6: Herrie!
+## ✅ Versie 6: Herrie!
 
 - Levels 13 tot en met 20, met duurdere kamers en minder zitplekken.
 - Nieuw gevaar: de **speaker**.
 - **Koptelefoon** in de shop.
+- **Hamertje** in de shop, om de speaker kapot te slaan. Dat heeft Lucas bedacht.
+- Midden in een huis verdergaan als de pagina dicht is geweest.
 - De **bank**: lenen en afbetalen, zonder rente. Die past hier, omdat kamers nu echt duur worden.
 
 **Klaar als:** je kunt lenen, in een later huis verder kunt afbetalen, en de lening bewaard blijft.
 
-## Versie 7: Pats!
+**Zo is het geworden:** een speaker maakt ringen van geluid met openingen erin, waar je doorheen vliegt.
+Lenen is voor extra kamers en voor spullen in de shop. De adelaar verslaat een kat nu in één keer.
+
+## 👉 Versie 7: Pats!
 
 - Levels 21 tot en met 29, met alle gevaren door elkaar.
 - Nieuw gevaar: iemand met een **vliegenmepper**.
@@ -122,7 +127,6 @@ andere vogel kiezen die je al hebt.
 
 | Vóór versie | Voor wie | Vraag                                                                             | Voorstel van de Bedenker                                         |
 | ----------- | -------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| 6           | Lucas    | Je kunt nooit vastlopen, dus waar is lenen voor?                                  | Voor extra kamers en voor spullen in de shop                     |
 | 7           | Lucas    | Een klap kost precies 1 leven. Wat doet een helmpje dat "minder" laat voelen dan? | De eerste klap in elk huis doet niks                             |
 | 7           | Kees     | Hoe komen we aan plaatjes van iemand met een vliegenmepper?                       | Alleen een arm met een mepper, die uit de rand van de kamer komt |
 

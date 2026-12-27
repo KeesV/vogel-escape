@@ -68,8 +68,8 @@ export class RoomCat {
     return this.cat.mode === 'beaten';
   }
 
-  peck(birdX: number): boolean {
-    return this.cat.peck(birdX);
+  peck(birdX: number, power: number): boolean {
+    return this.cat.peck(birdX, power);
   }
 
   /** Smaller than the picture, so a near miss is a miss. */

@@ -112,6 +112,8 @@ export function drawRooms(scene: Phaser.Scene, house: House): void {
   for (const room of house.rooms) {
     drawWallpaper(scene, paper, room);
     for (const item of room.furniture) {
+      // A speaker moves and can break, so it draws itself.
+      if (item.kind === 'speaker') continue;
       const { w, h } = furnitureSpec(item.kind);
       scene.add
         .image(item.x, item.y, item.kind)

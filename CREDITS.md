@@ -1,6 +1,6 @@
 # Credits
 
-De vogels, hun kleren, het fornuis, het bad, de vlammen, het cadeau, het zaadje, het hartje, de bliksem, het bakje en de filmpjes zijn speciaal voor dit spel gemaakt. De rest is
+De vogels, hun kleren, het fornuis, het bad, de speaker, de vlammen, het cadeau, het zaadje, het hartje, de bliksem, het bakje en de filmpjes zijn speciaal voor dit spel gemaakt. De rest is
 CC0 (vrij te gebruiken) en komt van OpenGameArt:
 
 | Wat                             | Maker          | Bron                                                         |
@@ -16,6 +16,6 @@ CC0 (vrij te gebruiken) en komt van OpenGameArt:
 | Vrolijke muziek                 | TinyWorlds     | <https://opengameart.org/content/happy-adventure-loop>       |
 | Spannende muziek                | Tsorthan Grove | <https://opengameart.org/content/tension-0>                  |
 
-Het sissen en loeien van het vuur is zelf gemaakt met `ffmpeg`.
+Het sissen en loeien van het vuur, de dreunen van de speaker en het kapotslaan zijn zelf gemaakt met `ffmpeg`.
 
 Het lettertype is [Fredoka](https://fonts.google.com/specimen/Fredoka) (SIL Open Font License).

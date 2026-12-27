@@ -51,6 +51,12 @@ const DRAWINGS: Record<ClothingId, Layers> = {
   sunglasses: {
     head: `<path d="M84 34 L69 31" fill="none" stroke-width="4"/><path d="M83 31 H109 Q111 48 97 48 Q83 48 83 31 Z" fill="#22222e"/><path d="M89 36 L95 42 M95 35 L99 39" fill="none" stroke="#fff" stroke-width="2.5"/>`,
   },
+  headphones: {
+    head: `<path d="M77 38 C72 4 108 2 110 26" fill="none" stroke-width="10"/><path d="M77 38 C72 4 108 2 110 26" fill="none" stroke="#e8394a" stroke-width="5"/><ellipse cx="77" cy="42" rx="9" ry="12" fill="#e8394a"/><ellipse cx="77" cy="42" rx="4" ry="6.500" fill="#fff" stroke="none"/>`,
+  },
+  hammer: {
+    head: `<g transform="translate(113 46) rotate(4)"><path d="M0 12 V-22" fill="none" stroke-width="9"/><path d="M0 12 V-22" fill="none" stroke="#c98f5e" stroke-width="4"/><path d="M-9 -35 H9 V-21 H-9 Z" fill="#8f98a8" stroke-width="3"/><path d="M-13 -37 H-7 V-19 H-13 Z M7 -37 H13 V-19 H7 Z" fill="#c9cfd9" stroke-width="3"/></g>`,
+  },
   'striped-shirt': {
     belly: `<path d="${TORSO}" fill="#fff"/><path d="M44 58 Q76 86 116 62 M38 73 Q74 98 116 76 M40 89 Q76 108 112 90" fill="none" stroke="#3f7fd1" stroke-width="7"/><path d="M50 46 Q74 74 114 52" fill="none" stroke="#3f7fd1" stroke-width="6"/>`,
   },

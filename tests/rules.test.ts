@@ -7,10 +7,12 @@ import {
   levelConfig,
   SUPERPOWER_SECONDS,
 } from '../src/core/balance';
+import { BIRDS } from '../src/core/birds';
 import { CAT, Cat } from '../src/core/cat';
 import { overlaps, peckArea } from '../src/core/geometry';
 import { heatAt } from '../src/core/heat';
-import { LEDGE_HEIGHT } from '../src/core/house';
+import { fingerprint, generateHouse, LEDGE_HEIGHT } from '../src/core/house';
+import { HouseRun } from '../src/core/houseRun';
 import {
   cleanName,
   currentLevel,
@@ -20,8 +22,10 @@ import {
   newGame,
   save,
   SAVE_KEY,
+  SAVE_VERSION,
   type Store,
 } from '../src/core/saveGame';
+import type { Visit } from '../src/core/visit';
 import { Vitals } from '../src/core/vitals';
 
 function emptyVitals(): Vitals {
@@ -178,6 +182,12 @@ describe('Cat', () => {
     times.slice(1).forEach((time, i) => expect(time).toBeLessThan(times[i]!));
   });
 
+  it('is beaten in one go by a strong bird', () => {
+    const cat = new Cat(0, 800, levelConfig(1).cat, true);
+    expect(cat.peck(0, BIRDS.eagle.peckPower)).toBe(true);
+    expect([cat.mode, cat.lives]).toEqual(['beaten', 0]);
+  });
+
   it('can be pecked before it touches the bird, but only in front of the beak', () => {
     const bird = { x: 300, y: 400 };
     const catAt = (x: number) => ({ x: x - 26, y: 360, w: 52, h: 76 });
@@ -267,6 +277,62 @@ describe('SaveGame', () => {
     expect(game).toMatchObject({ completed: 2, savings: 12, owned: [], worn: {}, atShop: true });
     expect(game).toMatchObject({ birds: ['sparrow'], bird: 'sparrow' });
     expect(load(memoryStore(JSON.stringify({ ...old, completed: 0 })))!.atShop).toBe(false);
+  });
+
+  it('keeps everything of a save from version 4, without a loan', () => {
+    const old = {
+      version: 4,
+      birdName: 'Pip',
+      seed: 9,
+      completed: 12,
+      filmSeen: 12,
+      savings: 31,
+      birds: ['sparrow', 'eagle'],
+      bird: 'eagle',
+      owned: ['hat'],
+      worn: { head: 'hat' },
+      presentLevel: 3,
+      atShop: true,
+    };
+    const game = load(memoryStore(JSON.stringify(old)))!;
+    expect(game).toEqual({ ...old, version: SAVE_VERSION, loan: 0, visit: null });
+  });
+
+  it('remembers how far the bird is in a house until it escapes', () => {
+    const run = new HouseRun(generateHouse(3, 9), 5);
+    run.collect('seed-0-0');
+    run.visit(1);
+    const door = run.house.doors[0]!;
+    run.deposit(door);
+    const visit: Visit = {
+      ...run.progress,
+      house: fingerprint(run.house),
+      x: 10.5,
+      y: 20,
+      energy: 33.3,
+      lives: 2,
+      superpower: 0,
+      surprised: [4],
+      taken: [],
+      beatenCats: [2],
+      brokenSpeakers: [],
+    };
+    const store = memoryStore();
+    save(store, { ...newGame('Pip', 9), visit });
+    const game = load(store)!;
+    expect(game.visit).toEqual(visit);
+
+    const later = new HouseRun(generateHouse(3, 9), 5, game.visit!);
+    expect(later.wallet).toBe(5);
+    expect(later.deposited(door)).toBe(1);
+    expect(later.collect('seed-0-0')).toBe(false);
+    expect(later.isRoomOpen(1)).toBe(true);
+    expect(escaped(game, 3).visit).toBeNull();
+
+    for (const bad of [{ ...visit, lives: 0 }, { ...visit, x: null }, { wallet: 3 }, 'visit']) {
+      const broken = load(memoryStore(JSON.stringify({ ...game, visit: bad })));
+      expect(broken).toEqual({ ...game, visit: null });
+    }
   });
 
   it('drops unknown birds and clothes but keeps the game', () => {

@@ -150,18 +150,23 @@ function showTitle(audio: GameAudio): void {
   game.scene.stop('house');
   hud.hide();
   controls.enabled = false;
+  audio.calm();
   const saved = load(store);
   if (!saved) {
     askName(audio);
     return;
   }
   prepareFilm(saved);
-  const place = saved.atShop ? 'in de shop' : `bij huis ${currentLevel(saved)}`;
+  const { visit } = saved;
+  const house = `huis ${currentLevel(saved)}`;
+  const text = visit
+    ? `${saved.birdName} is midden in ${house}, met ${visit.wallet} zaadjes.`
+    : `${saved.birdName} is ${saved.atShop ? 'in de shop' : `bij ${house}`} en heeft ${saved.savings} zaadjes in de spaarpot.`;
   const goOn = () => (saved.atShop ? openShop(saved, audio) : void enterHouse(saved, audio));
   panel.show({
     bird: portrait('up', saved),
     title: 'Vogel Escape',
-    text: `${saved.birdName} is ${place} en heeft ${saved.savings} zaadjes in de spaarpot.`,
+    text,
     help: true,
     buttons: [
       { text: `Speel verder als ${saved.birdName}`, onClick: goOn },
@@ -265,12 +270,20 @@ async function play(start: SaveGame, audio: GameAudio): Promise<void> {
     onHud: (state) => hud.update(state),
     onMessage: (text) => hud.say(text),
     onPresent: openHere,
+    onProgress: (visit) => {
+      current = { ...current, visit };
+      save(store, current);
+    },
     onDead: () => showDead(current, audio),
     onEscaped: (seeds) => showEscaped(current, seeds, audio),
   };
   game.scene.stop('house');
   game.scene.start('house', data);
-  hud.say('Verzamel zaadjes en leg ze in een bakje bij een deur!');
+  hud.say(
+    start.visit
+      ? 'Welkom terug! Je gaat verder waar je was.'
+      : 'Verzamel zaadjes en leg ze in een bakje bij een deur!',
+  );
 }
 
 function pause(audio: GameAudio): void {
@@ -281,7 +294,7 @@ function pause(audio: GameAudio): void {
   panel.show({
     bird: birdPicture('sit', load(store) ?? newGame('', 0)),
     title: 'Pauze',
-    text: 'Even uitrusten. Als je stopt, begin je dit huis later opnieuw.',
+    text: 'Even uitrusten. Als je stopt, ga je later hier weer verder.',
     help: true,
     buttons: [
       { text: 'Verder spelen', onClick: resume },

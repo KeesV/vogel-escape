@@ -132,6 +132,15 @@ export function floorY(room: Room): number {
   return room.rect.y + room.rect.h;
 }
 
+/** Different for every other house, also when a new version of the game changes a detail. */
+export function fingerprint(house: House): string {
+  let hash = 0x811c9dc5;
+  for (const char of JSON.stringify(house)) {
+    hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193);
+  }
+  return (hash >>> 0).toString(36);
+}
+
 /** Number of rooms next to each other downstairs. */
 export function columnCount(house: House): number {
   return Math.max(...house.rooms.map((r) => r.column)) + 1;
@@ -170,9 +179,13 @@ export function generateHouse(level: number, seed: number): House {
   doors.push(makeExit(rooms[pathLength - 1]!, doors, exitPrice, rng));
   const gaps = makeGaps(rooms, pathLength, doors, config.gaps, rng);
 
+  const normalRooms = rooms.filter((room) => room.kind === 'normal');
+  // No dice for houses without speakers, so those stay the same as in earlier versions.
+  const loudRooms = config.speakers > 0 ? rng.shuffle(normalRooms).slice(0, config.speakers) : [];
+
   const spawn = furnishStart(rooms[START]!, doors, config, rng);
   for (const room of rooms) {
-    if (room.kind === 'normal') furnishNormal(room, doors, config, rng);
+    if (room.kind === 'normal') furnishNormal(room, doors, config, loudRooms.includes(room), rng);
     if (room.kind === 'kitchen') furnishKitchen(room, doors, config, rng);
     if (room.kind === 'surprise') fillSurprise(room, doors, rng);
     if (room.kind === 'bedroom') {
@@ -487,10 +500,18 @@ function furnishStart(room: Room, doors: Door[], { furniture }: LevelConfig, rng
     : { x: room.rect.x + room.rect.w / 2, y: room.rect.y + 110 };
 }
 
-function furnishNormal(room: Room, doors: Door[], config: LevelConfig, rng: Rng): void {
+function furnishNormal(
+  room: Room,
+  doors: Door[],
+  config: LevelConfig,
+  isLoud: boolean,
+  rng: Rng,
+): void {
   const { furniture, fireplaces } = config;
-  room.cat = catRange(room, doors);
-  if (fireplaces) placeOnFloor(room, doors, ['fireplace'], rng);
+  // A speaker is enough to watch: no cat and no fire in the same room.
+  if (isLoud) placeOnFloor(room, doors, ['speaker'], rng);
+  else room.cat = catRange(room, doors);
+  if (!isLoud && fireplaces) placeOnFloor(room, doors, ['fireplace'], rng);
   placeOnFloor(room, doors, rng.shuffle(FLOOR_ITEMS).slice(0, furniture.normal), rng);
   for (let i = 0; i < furniture.shelves; i++) {
     placeOnWall(room, doors, 'shelf', [270, 345], 40, rng);

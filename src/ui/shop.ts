@@ -4,6 +4,7 @@ import type { SaveGame } from '../core/saveGame';
 import { buy, buyBird, chooseBird, isWorn, putOn, takeOff } from '../core/wardrobe';
 import type { SoundKey } from '../game/assets';
 import { birdPicture, type View } from '../game/birdArt';
+import { Bank } from './bank';
 import { find } from './hud';
 
 /** Something on a shelf. What it does depends on the game at that moment. */
@@ -28,6 +29,7 @@ const CLOTHES_SHELVES: { slot: Slot; title: string; view: View }[] = [
   { slot: 'head', title: 'Op je hoofd', view: { x: 50, y: -26, w: 78, h: 78 } },
   { slot: 'belly', title: 'Om je buik', view: { x: 0, y: 6, w: 124, h: 104 } },
   { slot: 'feet', title: 'Aan je poten', view: { x: 42, y: 78, w: 52, h: 34 } },
+  { slot: 'beak', title: 'In je snavel', view: { x: 58, y: -4, w: 70, h: 70 } },
 ];
 
 const SHELVES: { title: string; wares: Ware[] }[] = [
@@ -96,6 +98,7 @@ export class Shop {
   private readonly leave = find<HTMLButtonElement>('#shop-leave');
   private readonly purse = find('#shop-purse b');
   private readonly shelves = find('#shop-shelves');
+  private readonly bank = new Bank();
   private readonly tiles = new Map<Ware, HTMLButtonElement>();
   private selected: Ware | null = null;
   private game!: SaveGame;
@@ -125,6 +128,8 @@ export class Shop {
     this.root.hidden = false;
     this.root.scrollTop = 0;
     this.update();
+    if (options.isWardrobe) this.bank.hide();
+    else this.bank.show(this.game, (game) => this.change(game, 'pickup'));
   }
 
   private createShelf(title: string, wares: Ware[]): HTMLElement {
@@ -168,11 +173,16 @@ export class Shop {
         : ware.use(game);
     if (!next) return;
 
-    this.options.play(isPurchase ? 'bonus' : 'plop');
-    this.game = next;
     // After taking something off, show the bird without it.
     if (!ware.isInUse(next)) this.selected = null;
-    this.options.onChange(next);
+    this.change(next, isPurchase ? 'bonus' : 'plop');
+    if (isPurchase) this.bank.update(next);
+  }
+
+  private change(game: SaveGame, sound: SoundKey): void {
+    this.options.play(sound);
+    this.game = game;
+    this.options.onChange(game);
     this.update();
   }
 

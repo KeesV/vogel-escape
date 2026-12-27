@@ -3,6 +3,7 @@ import type { SoundKey } from './assets';
 
 const MUTE_KEY = 'vogel-escape-muted';
 const MUSIC_VOLUME = 0.32;
+const DEAF_VOLUME = 0.07;
 type VolumeSound = Phaser.Sound.WebAudioSound | Phaser.Sound.HTML5AudioSound;
 
 export class GameAudio {
@@ -10,6 +11,7 @@ export class GameAudio {
   private tense?: VolumeSound;
   private snore?: VolumeSound;
   private tension = 0;
+  private deafTime = 0;
 
   constructor(private readonly sound: Phaser.Sound.BaseSoundManager) {
     try {
@@ -43,13 +45,21 @@ export class GameAudio {
     this.snore = this.loop('snore', 0);
   }
 
+  /** The bird hears almost nothing for a while. */
+  deafen(seconds: number): void {
+    this.deafTime = seconds;
+  }
+
   /** Back to the cheerful music, for moments when no house is running. */
   calm(): void {
-    this.tension = 0;
+    this.tension = this.deafTime = 0;
     this.update(0, false, false);
   }
 
   update(dt: number, danger: boolean, sleeping: boolean): void {
+    this.deafTime = Math.max(0, this.deafTime - dt);
+    // Everything comes back slowly in the last second.
+    this.sound.volume = Math.max(DEAF_VOLUME, 1 - this.deafTime);
     const step = dt / 0.8;
     this.tension += Math.max(-step, Math.min(step, Number(danger) - this.tension));
     this.happy?.setVolume(MUSIC_VOLUME * (1 - this.tension));

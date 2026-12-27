@@ -48,6 +48,7 @@ export const FURNITURE = {
     water: { x: 16, y: 46, w: 158 },
   },
   bed: { w: 270, h: 100, perch: { x: 24, y: 58, w: 222 } },
+  speaker: { w: 104, h: 150, perch: { x: 8, y: 4, w: 88 } },
   chest: { w: 200, h: 62, perch: { x: 24, y: 8, w: 152 } },
   shelf: { w: 180, h: 42, perch: { x: 4, y: 14, w: 172 } },
   painting: { w: 80, h: 104 },

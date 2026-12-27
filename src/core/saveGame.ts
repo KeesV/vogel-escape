@@ -1,9 +1,10 @@
 import { LAST_LEVEL, START_SEEDS } from './balance';
 import { isBirdId, type BirdId } from './birds';
 import { clothing, isClothingId, type ClothingId, type Outfit, type Slot } from './clothes';
+import { isVisit, type Visit } from './visit';
 
 export const SAVE_KEY = 'vogel-escape-save';
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const MAX_NAME_LENGTH = 14;
 
 export interface SaveGame {
@@ -25,6 +26,10 @@ export interface SaveGame {
   presentLevel: number;
   /** Between two houses: the bird has escaped and did not fly on yet. */
   atShop: boolean;
+  /** Seeds that still have to go back to the bank. */
+  loan: number;
+  /** How far the bird is in this house, or null when it still has to start there. */
+  visit: Visit | null;
 }
 
 export type Store = Pick<Storage, 'getItem' | 'setItem'>;
@@ -47,6 +52,8 @@ export function newGame(birdName: string, seed: number): SaveGame {
     worn: {},
     presentLevel: 0,
     atShop: false,
+    loan: 0,
+    visit: null,
   };
 }
 
@@ -68,6 +75,7 @@ export function escaped(game: SaveGame, savings: number): SaveGame {
     completed: Math.max(game.completed, currentLevel(game)),
     savings,
     atShop: true,
+    visit: null,
   };
 }
 
@@ -105,11 +113,14 @@ function migrate(data: unknown): unknown {
     game = { ...game, version: 3, owned: [], worn: {}, presentLevel: 0, atShop };
   }
   if (game.version === 3) game = { ...game, version: 4, birds: ['sparrow'], bird: 'sparrow' };
+  if (game.version === 4) game = { ...game, version: 5, loan: 0, visit: null };
   return game;
 }
 
-/** Drops birds and clothes this version does not know, instead of losing the whole game. */
-function knownThings(game: SaveGame): Pick<SaveGame, 'birds' | 'bird' | 'owned' | 'worn'> {
+/** Drops things this version does not understand, instead of losing the whole game. */
+function knownThings(
+  game: SaveGame,
+): Pick<SaveGame, 'birds' | 'bird' | 'owned' | 'worn' | 'visit'> {
   const { owned, worn } = game;
   const birds = [...new Set<BirdId>(['sparrow', ...game.birds.filter(isBirdId)])];
   const known = [...new Set(owned.filter(isClothingId))];
@@ -117,19 +128,20 @@ function knownThings(game: SaveGame): Pick<SaveGame, 'birds' | 'bird' | 'owned' 
     ([slot, id]) => known.includes(id) && clothing(id).slot === (slot as Slot),
   );
   const bird = birds.includes(game.bird) ? game.bird : 'sparrow';
-  return { birds, bird, owned: known, worn: Object.fromEntries(outfit) };
+  const visit = isVisit(game.visit) ? game.visit : null;
+  return { birds, bird, owned: known, worn: Object.fromEntries(outfit), visit };
 }
 
 function isSaveGame(data: unknown): data is SaveGame {
   if (typeof data !== 'object' || data === null) return false;
   const game = data as Record<string, unknown>;
-  const { version, birdName, seed, completed, filmSeen, savings, presentLevel } = game;
+  const { version, birdName, seed, completed, filmSeen, savings, presentLevel, loan } = game;
   return (
     version === SAVE_VERSION &&
     typeof birdName === 'string' &&
     cleanName(birdName) !== '' &&
     Number.isInteger(seed) &&
-    [completed, filmSeen, savings, presentLevel].every(
+    [completed, filmSeen, savings, presentLevel, loan].every(
       (n) => Number.isInteger(n) && (n as number) >= 0,
     ) &&
     Array.isArray(game.birds) &&

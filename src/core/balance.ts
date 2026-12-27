@@ -1,6 +1,7 @@
 import type { CatSettings } from './cat';
 import type { HeatSettings } from './heat';
 import type { RoomKind } from './house';
+import type { SpeakerSettings } from './speaker';
 
 export const MAX_LIVES = 3;
 export const START_SEEDS = 5;
@@ -29,6 +30,8 @@ export const SEED_RAIN_COUNT = 14;
 export const PRESENT_SEEDS = 10;
 /** Part of the normal energy that flying costs with sneakers on. */
 export const LIGHT_FEET_FACTOR = 0.7;
+/** How long the bird hears almost nothing after a speaker. */
+export const DEAF_SECONDS = 4;
 
 /** Rooms that are not on the way out, so the player may skip them. */
 export type ExtraRoom = 'bedroom' | 'surprise';
@@ -51,13 +54,21 @@ export interface LevelConfig {
   kitchenCat: boolean;
   /** Small gaps between rooms, that only the sparrow fits through. */
   gaps: number;
+  /** Normal rooms with a speaker instead of a cat. */
+  speakers: number;
+  speaker: SpeakerSettings;
 }
 
 const SHORT_WAY: readonly RoomKind[] = ['start', 'empty', 'normal'];
+const NO_SPEAKERS = {
+  speakers: 0,
+  speaker: { quiet: 1, warning: 1, waves: 1, interval: 1, reach: 0 },
+} as const;
 const NO_FIRE = {
   heat: { calm: 1, warning: 1, hot: 1 },
   fireplaces: false,
   kitchenCat: false,
+  ...NO_SPEAKERS,
 } as const;
 
 const LEVELS: readonly LevelConfig[] = [
@@ -135,6 +146,7 @@ const LEVELS: readonly LevelConfig[] = [
     heat: { calm: 3.2, warning: 1, hot: 1.2 },
     fireplaces: false,
     kitchenCat: false,
+    ...NO_SPEAKERS,
   },
   {
     wayOut: ['start', 'kitchen', 'empty', 'normal'],
@@ -149,6 +161,7 @@ const LEVELS: readonly LevelConfig[] = [
     heat: { calm: 3, warning: 0.95, hot: 1.3 },
     fireplaces: true,
     kitchenCat: false,
+    ...NO_SPEAKERS,
   },
   {
     wayOut: ['start', 'empty', 'kitchen', 'normal'],
@@ -163,6 +176,7 @@ const LEVELS: readonly LevelConfig[] = [
     heat: { calm: 2.8, warning: 0.9, hot: 1.4 },
     fireplaces: true,
     kitchenCat: false,
+    ...NO_SPEAKERS,
   },
   {
     wayOut: ['start', 'normal', 'empty', 'kitchen', 'normal'],
@@ -177,6 +191,7 @@ const LEVELS: readonly LevelConfig[] = [
     heat: { calm: 2.6, warning: 0.85, hot: 1.5 },
     fireplaces: true,
     kitchenCat: false,
+    ...NO_SPEAKERS,
   },
   {
     wayOut: ['start', 'kitchen', 'empty', 'normal', 'normal'],
@@ -191,6 +206,7 @@ const LEVELS: readonly LevelConfig[] = [
     heat: { calm: 2.5, warning: 0.8, hot: 1.5 },
     fireplaces: true,
     kitchenCat: false,
+    ...NO_SPEAKERS,
   },
   {
     wayOut: ['start', 'normal', 'empty', 'kitchen', 'normal'],
@@ -205,6 +221,7 @@ const LEVELS: readonly LevelConfig[] = [
     heat: { calm: 2.4, warning: 0.75, hot: 1.6 },
     fireplaces: true,
     kitchenCat: true,
+    ...NO_SPEAKERS,
   },
   {
     wayOut: ['start', 'kitchen', 'normal', 'empty', 'normal'],
@@ -219,6 +236,137 @@ const LEVELS: readonly LevelConfig[] = [
     heat: { calm: 2.2, warning: 0.7, hot: 1.7 },
     fireplaces: true,
     kitchenCat: true,
+    ...NO_SPEAKERS,
+  },
+  // The first speaker. Cats are a bit easier from here on, because the
+  // sound is hard enough.
+  {
+    wayOut: ['start', 'normal', 'empty', 'kitchen', 'normal'],
+    extras: ['bedroom', 'surprise'],
+    roomPrice: [12, 13],
+    surpriseSurcharge: 8,
+    exitPrice: [31, 34],
+    bedroomSeeds: 3,
+    furniture: { start: 3, normal: 2, shelves: 1 },
+    gaps: 2,
+    cat: { walkSpeed: 92, sight: 265, crouchSeconds: 0.47, restSeconds: 1.1, sleepSeconds: 5.9 },
+    heat: { calm: 2.4, warning: 0.8, hot: 1.6 },
+    fireplaces: true,
+    kitchenCat: false,
+    speakers: 1,
+    speaker: { quiet: 3.6, warning: 1.3, waves: 1, interval: 1.7, reach: 400 },
+  },
+  {
+    wayOut: ['start', 'kitchen', 'normal', 'empty', 'normal'],
+    extras: ['bedroom', 'surprise', 'surprise'],
+    roomPrice: [12, 14],
+    surpriseSurcharge: 8,
+    exitPrice: [32, 35],
+    bedroomSeeds: 3,
+    furniture: { start: 3, normal: 2, shelves: 1 },
+    gaps: 2,
+    cat: { walkSpeed: 93, sight: 265, crouchSeconds: 0.47, restSeconds: 1.1, sleepSeconds: 5.8 },
+    heat: { calm: 2.3, warning: 0.75, hot: 1.6 },
+    fireplaces: true,
+    kitchenCat: false,
+    speakers: 1,
+    speaker: { quiet: 3.5, warning: 1.2, waves: 1, interval: 1.7, reach: 430 },
+  },
+  {
+    wayOut: ['start', 'normal', 'empty', 'normal', 'kitchen', 'normal'],
+    extras: ['bedroom', 'surprise'],
+    roomPrice: [13, 14],
+    surpriseSurcharge: 8,
+    exitPrice: [33, 36],
+    bedroomSeeds: 3,
+    furniture: { start: 3, normal: 2, shelves: 1 },
+    gaps: 2,
+    cat: { walkSpeed: 94, sight: 267, crouchSeconds: 0.46, restSeconds: 1.05, sleepSeconds: 5.7 },
+    heat: { calm: 2.2, warning: 0.7, hot: 1.7 },
+    fireplaces: true,
+    kitchenCat: false,
+    speakers: 2,
+    speaker: { quiet: 3.4, warning: 1.2, waves: 2, interval: 1.7, reach: 450 },
+  },
+  {
+    wayOut: ['start', 'kitchen', 'normal', 'empty', 'normal', 'normal'],
+    extras: ['bedroom', 'surprise'],
+    roomPrice: [13, 15],
+    surpriseSurcharge: 8,
+    exitPrice: [34, 37],
+    bedroomSeeds: 3,
+    furniture: { start: 3, normal: 2, shelves: 1 },
+    gaps: 2,
+    cat: { walkSpeed: 95, sight: 268, crouchSeconds: 0.46, restSeconds: 1.05, sleepSeconds: 5.6 },
+    heat: { calm: 2.2, warning: 0.7, hot: 1.7 },
+    fireplaces: true,
+    kitchenCat: false,
+    speakers: 2,
+    speaker: { quiet: 3.3, warning: 1.2, waves: 2, interval: 1.7, reach: 480 },
+  },
+  {
+    wayOut: ['start', 'normal', 'empty', 'kitchen', 'normal', 'normal'],
+    extras: ['bedroom', 'surprise'],
+    roomPrice: [14, 15],
+    surpriseSurcharge: 9,
+    exitPrice: [35, 38],
+    bedroomSeeds: 3,
+    furniture: { start: 3, normal: 2, shelves: 1 },
+    gaps: 2,
+    cat: { walkSpeed: 90, sight: 260, crouchSeconds: 0.48, restSeconds: 1.1, sleepSeconds: 5.4 },
+    heat: { calm: 2.1, warning: 0.7, hot: 1.7 },
+    fireplaces: true,
+    kitchenCat: false,
+    speakers: 2,
+    speaker: { quiet: 3.3, warning: 1.1, waves: 2, interval: 1.7, reach: 490 },
+  },
+  {
+    wayOut: ['start', 'normal', 'kitchen', 'empty', 'normal', 'normal'],
+    extras: ['bedroom', 'surprise'],
+    roomPrice: [14, 16],
+    surpriseSurcharge: 9,
+    exitPrice: [36, 39],
+    bedroomSeeds: 3,
+    furniture: { start: 2, normal: 2, shelves: 1 },
+    gaps: 2,
+    cat: { walkSpeed: 92, sight: 262, crouchSeconds: 0.48, restSeconds: 1.1, sleepSeconds: 5.3 },
+    heat: { calm: 2.1, warning: 0.7, hot: 1.8 },
+    fireplaces: true,
+    kitchenCat: false,
+    speakers: 2,
+    speaker: { quiet: 3.2, warning: 1.1, waves: 2, interval: 1.6, reach: 510 },
+  },
+  {
+    wayOut: ['start', 'kitchen', 'empty', 'normal', 'normal', 'normal'],
+    extras: ['bedroom', 'surprise'],
+    roomPrice: [15, 16],
+    surpriseSurcharge: 9,
+    exitPrice: [37, 40],
+    bedroomSeeds: 3,
+    furniture: { start: 2, normal: 2, shelves: 1 },
+    gaps: 2,
+    cat: { walkSpeed: 94, sight: 265, crouchSeconds: 0.47, restSeconds: 1.05, sleepSeconds: 5.2 },
+    heat: { calm: 2, warning: 0.7, hot: 1.8 },
+    fireplaces: true,
+    kitchenCat: false,
+    speakers: 2,
+    speaker: { quiet: 3.2, warning: 1.1, waves: 2, interval: 1.6, reach: 520 },
+  },
+  {
+    wayOut: ['start', 'normal', 'kitchen', 'normal', 'empty', 'normal'],
+    extras: ['bedroom', 'surprise'],
+    roomPrice: [15, 17],
+    surpriseSurcharge: 9,
+    exitPrice: [38, 41],
+    bedroomSeeds: 3,
+    furniture: { start: 2, normal: 2, shelves: 1 },
+    gaps: 2,
+    cat: { walkSpeed: 97, sight: 270, crouchSeconds: 0.46, restSeconds: 1, sleepSeconds: 5.1 },
+    heat: { calm: 2, warning: 0.7, hot: 1.8 },
+    fireplaces: true,
+    kitchenCat: false,
+    speakers: 2,
+    speaker: { quiet: 3.1, warning: 1.1, waves: 2, interval: 1.6, reach: 540 },
   },
 ];
 

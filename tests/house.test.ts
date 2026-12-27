@@ -107,6 +107,24 @@ describe('generateHouse', { timeout: 20_000 }, () => {
     expect(fireplaces).toBeGreaterThan(1000);
   });
 
+  it('has a speaker in the promised number of rooms, away from fire and cats', () => {
+    let missing = 0;
+    let expected = 0;
+    forEachHouse((house) => {
+      const { speakers } = levelConfig(house.level);
+      const loud = house.rooms.filter((r) => r.furniture.some((f) => f.kind === 'speaker'));
+      expected += speakers;
+      missing += speakers - loud.length;
+      expect(loud.length).toBeLessThanOrEqual(speakers);
+      for (const room of loud) {
+        expect(room.kind).toBe('normal');
+        expect(room.furniture.some((f) => fireOf(f))).toBe(false);
+        expect(room.cat).toBeUndefined();
+      }
+    });
+    expect(missing / expected).toBeLessThan(0.02);
+  });
+
   it('has small gaps next to rooms without a door in between, and keeps them clear', () => {
     let gaps = 0;
     let shortcuts = 0;

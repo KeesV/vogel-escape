@@ -1,20 +1,23 @@
 import Phaser from 'phaser';
 import {
   CAT_SEEDS,
+  DEAF_SECONDS,
   ENERGY,
   levelConfig,
   LIGHT_FEET_FACTOR,
   PRESENT_SEEDS,
+  SEED_RAIN_COUNT,
   SUPERPOWER_SECONDS,
 } from '../core/balance';
 import { BIRDS } from '../core/birds';
 import { hasPower } from '../core/clothes';
 import { fireOf, furnitureSpec, perchOf, waterOf, type Furniture } from '../core/furniture';
-import { contains, overlaps, peckArea, type Rect } from '../core/geometry';
+import { contains, overlaps, peckArea, type Point, type Rect } from '../core/geometry';
 import {
   CELL_H,
   CELL_W,
   columnCount,
+  fingerprint,
   floorY,
   generateHouse,
   hatchInFloor,
@@ -23,10 +26,12 @@ import {
   type Door,
   type House,
   type Room,
+  type Seed,
   type SurpriseKind,
 } from '../core/house';
 import { HouseRun } from '../core/houseRun';
 import { currentLevel, type SaveGame } from '../core/saveGame';
+import type { Visit } from '../core/visit';
 import { Vitals, type Activity } from '../core/vitals';
 import { wallSegments } from '../core/walls';
 import { FONT } from './assets';
@@ -36,7 +41,8 @@ import type { Controls } from './controls';
 import { DEPTH, drawDarkness, drawOutside, drawRooms, drawShutter, drawSlot } from './drawHouse';
 import { Fire } from './Fire';
 import { RoomCat } from './RoomCat';
-import { SeedRain } from './SeedRain';
+import { RoomSpeaker } from './RoomSpeaker';
+import { fallenSeedSpot, SeedRain } from './SeedRain';
 
 const BIRD_SCALE = 0.45;
 const FLY_SPEED = 280;
@@ -54,6 +60,9 @@ const DROP_SECONDS = 0.25;
 const PERCH = 'perch';
 const DEPOSIT_INTERVAL = 0.11;
 const PICKUP_DISTANCE = 36;
+const SECONDS_BETWEEN_SAVES = 1;
+/** Shorter than after a hit, because the bird is not hurt. */
+const PROTECTION_AFTER_BREAK = 1.4;
 
 export interface HudState {
   energy: number;
@@ -73,6 +82,8 @@ export interface HouseSceneData {
   onMessage(text: string): void;
   /** Opens a present; returns what the bird says, or null when it holds seeds. */
   onPresent(): string | null;
+  /** Tells how far the bird is, or null when it has to start this house again. */
+  onProgress(visit: Visit | null): void;
   onDead(): void;
   onEscaped(seeds: number): void;
 }
@@ -83,20 +94,25 @@ interface Pickup {
   take(): boolean;
 }
 
+const rainSeedId = (room: Room, index: number) => `rain-${room.id}-${index}`;
+
 export class HouseScene extends Phaser.Scene {
   run!: HouseRun;
   vitals!: Vitals;
   bird!: Phaser.Physics.Arcade.Sprite;
   private ctx!: HouseSceneData;
   private house!: House;
+  private houseKey = '';
   private currentRoom!: Room;
   private solids!: Phaser.Physics.Arcade.StaticGroup;
   cats: RoomCat[] = [];
   fires: Fire[] = [];
-  private pickups: Pickup[] = [];
+  speakers: RoomSpeaker[] = [];
+  pickups: Pickup[] = [];
   private beds: Rect[] = [];
   private pools: Rect[] = [];
-  private readonly beatenCats = new Set<RoomCat>();
+  /** Rooms of cats that were beaten once. */
+  private readonly beatenCats = new Set<number>();
   private counters = new Map<string, Phaser.GameObjects.Text>();
   private shutters = new Map<string, Phaser.GameObjects.Graphics>();
   private shutterBodies = new Map<string, Phaser.GameObjects.GameObject>();
@@ -111,10 +127,13 @@ export class HouseScene extends Phaser.Scene {
   private isMega = false;
   private peckTime = 0;
   private peckCooldown = 0;
+  private hasPeckedSpeaker = false;
   private catSeen = false;
   private gapSeen = false;
   private fireSeen = false;
   private mittsSeen = false;
+  private speakerSeen = false;
+  private headphonesSeen = false;
   private playTime = 0;
   private depositWait = 0;
   private dropTime = 0;
@@ -122,6 +141,8 @@ export class HouseScene extends Phaser.Scene {
   private messageWait = 0;
   private wasTired = false;
   private readonly surprisesSeen = new Set<number>();
+  private readonly surprisesTaken = new Set<number>();
+  private saveWait = 0;
 
   constructor() {
     super('house');
@@ -131,7 +152,9 @@ export class HouseScene extends Phaser.Scene {
     this.ctx = data;
     this.cats = [];
     this.fires = [];
+    this.speakers = [];
     this.surprisesSeen.clear();
+    this.surprisesTaken.clear();
     this.pickups = [];
     this.beds = [];
     this.pools = [];
@@ -146,18 +169,25 @@ export class HouseScene extends Phaser.Scene {
     this.depositWait = this.messageWait = this.dropTime = 0;
     this.wasPressingDown = this.isMega = false;
     this.wasTired = this.catSeen = this.fireSeen = this.mittsSeen = this.gapSeen = false;
+    this.speakerSeen = this.headphonesSeen = this.hasPeckedSpeaker = false;
     this.playTime = 0;
     this.peckTime = this.peckCooldown = 0;
+    this.saveWait = SECONDS_BETWEEN_SAVES;
   }
 
   create(): void {
     const { save, audio } = this.ctx;
     this.house = generateHouse(currentLevel(save), save.seed);
-    this.run = new HouseRun(this.house, save.savings);
+    this.houseKey = fingerprint(this.house);
+    const visit = this.savedVisit();
+    this.run = new HouseRun(this.house, save.savings, visit ?? undefined);
     const shoes = hasPower(save.worn, 'lightFeet') ? LIGHT_FEET_FACTOR : 1;
     this.vitals = new Vitals(BIRDS[save.bird].flyingCost * shoes);
-    const { cat, heat } = levelConfig(this.house.level);
-    this.currentRoom = this.house.rooms[0]!;
+    const { cat, heat, speaker } = levelConfig(this.house.level);
+    const start = this.startSpot(visit);
+    this.currentRoom =
+      this.house.rooms.find((r) => contains(r.rect, start)) ?? this.house.rooms[0]!;
+    if (visit) this.restore(visit);
 
     drawOutside(this, this.house);
     drawRooms(this, this.house);
@@ -168,15 +198,60 @@ export class HouseScene extends Phaser.Scene {
         this.cats.push(new RoomCat(this, room, room.cat, cat, audio, this.kind.scaresCats));
       for (const item of room.furniture) {
         if (fireOf(item)) this.fires.push(new Fire(this, room, item, heat, audio));
+        if (item.kind !== 'speaker') continue;
+        const isBroken = visit?.brokenSpeakers.includes(room.id) ?? false;
+        this.speakers.push(new RoomSpeaker(this, room, item, speaker, audio, isBroken));
       }
-      for (const seed of room.seeds) {
-        this.addSeed(this.add.image(seed.x, seed.y, 'seed'), room.id, seed.id);
-      }
+      for (const seed of room.seeds) this.placeSeed(room, seed);
       this.placeSurprise(room);
-      if (room.id !== 0) this.darkness.set(room.id, drawDarkness(this, room));
+      if (!this.run.isRoomOpen(room.id)) this.darkness.set(room.id, drawDarkness(this, room));
     }
-    this.createBird();
+    this.createBird(start);
     this.setUpCamera();
+    this.events.on('pause', this.saveProgress, this);
+    this.events.once('shutdown', () => this.events.off('pause', this.saveProgress, this));
+  }
+
+  /** How far the bird was, if that was in exactly this house. */
+  private savedVisit(): Visit | null {
+    const { visit } = this.ctx.save;
+    return visit?.house === this.houseKey ? visit : null;
+  }
+
+  /** Where the bird was, or else the place where every house starts. */
+  private startSpot(visit: Visit | null): Point {
+    const { rooms, doors, gaps, spawn } = this.house;
+    const places = [...rooms.map((r) => r.rect), ...[...doors, ...gaps].map((d) => d.opening)];
+    return visit && places.some((place) => contains(place, visit)) ? visit : spawn;
+  }
+
+  private restore(visit: Visit): void {
+    const { energy, lives, superpower } = visit;
+    Object.assign(this.vitals, { energy, lives, superpower });
+    // Time to look around before a cat can jump.
+    this.vitals.protection = PROTECTION_AFTER_BREAK;
+    visit.surprised.forEach((id) => this.surprisesSeen.add(id));
+    visit.taken.forEach((id) => this.surprisesTaken.add(id));
+    visit.beatenCats.forEach((id) => this.beatenCats.add(id));
+  }
+
+  private saveProgress(): void {
+    if (this.state === 'ended' || this.vitals.dead) return;
+    this.saveWait = SECONDS_BETWEEN_SAVES;
+    const { energy, lives, superpower } = this.vitals;
+    this.ctx.onProgress({
+      ...this.run.progress,
+      house: this.houseKey,
+      x: this.bird.x,
+      y: this.bird.y,
+      energy,
+      lives,
+      superpower,
+      surprised: [...this.surprisesSeen],
+      taken: [...this.surprisesTaken],
+      beatenCats: [...this.beatenCats],
+      brokenSpeakers: this.speakers.filter((s) => s.isBroken).map((s) => s.room.id),
+    });
   }
 
   override update(_time: number, delta: number): void {
@@ -194,6 +269,7 @@ export class HouseScene extends Phaser.Scene {
     this.updatePeck(dt);
     this.updateCats(dt, activity === 'swim');
     this.updateFires(dt);
+    this.updateSpeakers(dt);
     for (const rain of this.rains) rain.update(dt, this.bird);
     this.collectPickups();
     const door = activity === 'fly' ? undefined : this.doorAtBird();
@@ -202,6 +278,8 @@ export class HouseScene extends Phaser.Scene {
     this.sendHud(door !== undefined);
     audio.update(dt, this.inDanger(), activity === 'bed');
 
+    this.saveWait -= dt;
+    if (this.saveWait <= 0) this.saveProgress();
     if (this.vitals.dead) this.die();
     else this.checkEscape();
   }
@@ -248,10 +326,13 @@ export class HouseScene extends Phaser.Scene {
     for (const door of this.house.doors) {
       this.addSolid({ ...door.ledge, h: 8 }, true);
       this.counters.set(door.id, drawSlot(this, this.house, door));
+      this.updateCounter(door);
+      const isOpen = this.run.isDoorOpen(door);
       if (door.to === null) {
         const { x, y, w, h } = door.opening;
         this.add.image(x, y, 'exit').setOrigin(0).setDisplaySize(w, h).setDepth(DEPTH.furniture);
-      } else {
+        if (isOpen) this.shineLight(door.opening);
+      } else if (!isOpen) {
         this.shutters.set(door.id, drawShutter(this, door.opening));
         this.shutterBodies.set(door.id, this.addSolid(door.opening));
       }
@@ -261,20 +342,37 @@ export class HouseScene extends Phaser.Scene {
   private placeSurprise(room: Room): void {
     if (!room.surprise) return;
     const { kind, item, bonusSeeds } = room.surprise;
-    for (const seed of bonusSeeds) {
-      this.addSeed(this.add.image(seed.x, seed.y, 'seed'), room.id, seed.id);
-    }
+    for (const seed of bonusSeeds) this.placeSeed(room, seed);
+    if (kind === 'seedRain' && this.surprisesSeen.has(room.id)) this.placeFallenSeeds(room);
     const pickup = {
       life: { picture: 'heart', take: () => this.takeLife() },
       superpower: { picture: 'bolt', take: () => this.takeSuperpower() },
       present: { picture: 'present', take: () => this.takePresent() },
     }[kind as string];
-    if (!pickup) return;
+    if (!pickup || this.surprisesTaken.has(room.id)) return;
 
     const image = this.add.image(item.x, item.y, pickup.picture);
     image.setDepth(DEPTH.seed);
     this.tweens.add({ targets: image, y: item.y - 14, yoyo: true, repeat: -1, duration: 700 });
-    this.pickups.push({ image, roomId: room.id, take: pickup.take });
+    const take = () => {
+      if (!pickup.take()) return false;
+      this.surprisesTaken.add(room.id);
+      this.saveWait = 0;
+      return true;
+    };
+    this.pickups.push({ image, roomId: room.id, take });
+  }
+
+  /** Puts down a seed, unless the bird took it already. */
+  private placeSeed(room: Room, { id, x, y }: Seed): void {
+    if (!this.run.hasCollected(id)) this.addSeed(this.add.image(x, y, 'seed'), room.id, id);
+  }
+
+  private placeFallenSeeds(room: Room): void {
+    const hole = hatchInFloor(room, this.house.doors);
+    for (let i = 0; i < SEED_RAIN_COUNT; i++) {
+      this.placeSeed(room, { id: rainSeedId(room, i), ...fallenSeedSpot(room, hole, i) });
+    }
   }
 
   private takeLife(): boolean {
@@ -313,8 +411,7 @@ export class HouseScene extends Phaser.Scene {
     });
   }
 
-  private createBird(): void {
-    const { x, y } = this.house.spawn;
+  private createBird({ x, y }: Point): void {
     this.bird = this.physics.add
       .sprite(x, y, 'bird-mid')
       .setScale(this.birdScale)
@@ -494,7 +591,10 @@ export class HouseScene extends Phaser.Scene {
       this.surprisesSeen.add(room.id);
       this.revealSurprise(room, room.surprise.kind);
     }
-    if (room.cat && !room.surprise && !this.catSeen) {
+    if (!this.speakerSeen && this.speakers.some((s) => s.room === room && !s.isBroken)) {
+      this.speakerSeen = true;
+      this.say(this.speakerAdvice(), true);
+    } else if (room.cat && !room.surprise && !this.catSeen) {
       this.catSeen = true;
       const how = this.ctx.controls.touch ? 'Tik op Pikken' : 'Druk op F';
       this.say(
@@ -507,6 +607,16 @@ export class HouseScene extends Phaser.Scene {
       this.fireSeen = true;
       this.say('Pas op, heet! Zie je een "!"? Dan komen de vlammen.', true);
     }
+  }
+
+  private speakerAdvice(): string {
+    const { worn } = this.ctx.save;
+    if (hasPower(worn, 'smash')) {
+      const how = this.ctx.controls.touch ? 'tik op Pikken' : 'druk op F';
+      return `Een speaker! Vlieg ernaartoe en ${how} om hem kapot te slaan!`;
+    }
+    if (hasPower(worn, 'soundproof')) return 'Een speaker! Gelukkig heb je een koptelefoon op.';
+    return 'Herrie! Vlieg door de openingen in de geluidsgolven!';
   }
 
   /** Takes the darkness away, also when the bird came in through a gap. */
@@ -552,7 +662,7 @@ export class HouseScene extends Phaser.Scene {
         this.ctx.audio.play('hurt', 0.5, 1.4);
         this.cameras.main.shake(90, 0.003);
       },
-      (image) => this.addSeed(image, room.id, `rain-${room.id}-${landed++}`),
+      (image) => this.addSeed(image, room.id, rainSeedId(room, landed++)),
     );
     this.rains.push(rain);
   }
@@ -576,6 +686,7 @@ export class HouseScene extends Phaser.Scene {
     if (wantsToPeck && this.peckCooldown <= 0) {
       this.peckTime = PECK_SECONDS;
       this.peckCooldown = PECK_COOLDOWN;
+      this.hasPeckedSpeaker = false;
       this.ctx.audio.play('plop', 0.5, 1.8);
     }
     if (this.peckTime <= 0) return;
@@ -583,8 +694,32 @@ export class HouseScene extends Phaser.Scene {
     const area = peckArea(this.bird, this.bird.flipX);
     for (const cat of this.cats) {
       if (cat.room !== this.currentRoom || !overlaps(area, cat.hitBox)) continue;
-      if (cat.peck(this.bird.x)) this.celebratePeck(cat);
+      if (cat.peck(this.bird.x, this.kind.peckPower)) this.celebratePeck(cat);
     }
+    for (const speaker of this.speakers) {
+      if (speaker.room !== this.currentRoom || speaker.isBroken || this.hasPeckedSpeaker) continue;
+      if (overlaps(area, speaker.area)) this.peckSpeaker(speaker);
+    }
+  }
+
+  private peckSpeaker(speaker: RoomSpeaker): void {
+    const { audio, save } = this.ctx;
+    this.hasPeckedSpeaker = true;
+    if (!hasPower(save.worn, 'smash')) {
+      audio.play('refuse', 0.4);
+      this.say('Pikken helpt niet. Met een hamertje uit de shop kan hij wel kapot!', true);
+      return;
+    }
+    speaker.smash();
+    this.cameras.main.shake(110, 0.005);
+    if (speaker.isBroken) {
+      audio.play('crash', 1);
+      audio.play('win', 0.6);
+      this.say('KRAK! De speaker is kapot. Lekker stil!', true);
+      return;
+    }
+    audio.play('crash', 0.6, 1.5);
+    this.say(`Bonk! Nog ${speaker.strength} keer.`, true);
   }
 
   private celebratePeck(cat: RoomCat): void {
@@ -598,8 +733,8 @@ export class HouseScene extends Phaser.Scene {
     }
     audio.play('win', 0.7);
     // Only the first time, otherwise there is no need to choose between rooms any more.
-    const isFirst = !this.beatenCats.has(cat);
-    this.beatenCats.add(cat);
+    const isFirst = !this.beatenCats.has(cat.room.id);
+    this.beatenCats.add(cat.room.id);
     if (isFirst) this.run.wallet += CAT_SEEDS;
     const reward = isFirst ? ` Je krijgt ${CAT_SEEDS} zaadjes.` : '';
     this.say(`Hoera, de kat is verslagen!${reward}`, true);
@@ -630,6 +765,32 @@ export class HouseScene extends Phaser.Scene {
     this.ctx.audio.play('hurt', 0.8);
     this.cameras.main.shake(200, 0.008);
     this.say(`Au, heet! ${this.name} heeft zich gebrand!`, true);
+  }
+
+  private updateSpeakers(dt: number): void {
+    const { center } = this.bird.body as Phaser.Physics.Arcade.Body;
+    for (const speaker of this.speakers) {
+      const here = speaker.room === this.currentRoom;
+      speaker.update(dt, here);
+      if (here && speaker.hits(center)) this.hearSpeaker(speaker);
+    }
+  }
+
+  private hearSpeaker(speaker: RoomSpeaker): void {
+    const { audio, save } = this.ctx;
+    if (hasPower(save.worn, 'soundproof')) {
+      if (!this.headphonesSeen) this.say('Dankzij je koptelefoon hoor je niks!', true);
+      this.headphonesSeen = true;
+      return;
+    }
+    if (!this.vitals.hit()) return;
+    this.turboTime = 0;
+    this.isMega = false;
+    this.bird.setVelocity(this.bird.x < speaker.x ? -300 : 300, -160);
+    audio.play('hurt', 0.8);
+    audio.deafen(DEAF_SECONDS);
+    this.cameras.main.shake(260, 0.01);
+    this.say(`WAT EEN HERRIE! ${this.name} hoort even bijna niks meer!`, true);
   }
 
   private updateCats(dt: number, isSwimming: boolean): void {
@@ -695,11 +856,17 @@ export class HouseScene extends Phaser.Scene {
       );
       return;
     }
-    const paid = this.run.deposited(door);
-    this.counters.get(door.id)!.setText(`${paid} / ${door.price}`);
-    audio.play('plop', 0.7, 0.8 + (paid / door.price) * 0.7);
+    this.updateCounter(door);
+    audio.play('plop', 0.7, 0.8 + (this.run.deposited(door) / door.price) * 0.7);
     this.throwSeedInBowl(door);
     if (result === 'opened') this.openDoor(door);
+  }
+
+  private updateCounter(door: Door): void {
+    const text = this.run.isDoorOpen(door)
+      ? 'Open!'
+      : `${this.run.deposited(door)} / ${door.price}`;
+    this.counters.get(door.id)!.setText(text);
   }
 
   private throwSeedInBowl(door: Door): void {
@@ -716,27 +883,29 @@ export class HouseScene extends Phaser.Scene {
 
   private openDoor(door: Door): void {
     this.ctx.audio.play('door', 0.9);
-    this.counters.get(door.id)!.setText('Open!');
     if (door.to === null) {
       this.say('De grote deur is open! Vlieg naar buiten!', true);
-      const { x, y, w, h } = door.opening;
-      const light = this.add.rectangle(x + 10, y + 10, w - 20, h - 10, 0xfff7c2).setOrigin(0);
-      light.setDepth(DEPTH.door).setAlpha(0);
-      this.tweens.add({ targets: light, alpha: 0.95, duration: 400 });
-      this.tweens.add({
-        targets: light,
-        alpha: 0.6,
-        delay: 400,
-        duration: 500,
-        yoyo: true,
-        repeat: -1,
-      });
+      this.shineLight(door.opening);
       return;
     }
     this.shutterBodies.get(door.id)!.destroy();
     const shutter = this.shutters.get(door.id)!;
     this.tweens.add({ targets: shutter, alpha: 0, duration: 300 });
     this.lightUp(door.to);
+  }
+
+  private shineLight({ x, y, w, h }: Rect): void {
+    const light = this.add.rectangle(x + 10, y + 10, w - 20, h - 10, 0xfff7c2).setOrigin(0);
+    light.setDepth(DEPTH.door).setAlpha(0);
+    this.tweens.add({ targets: light, alpha: 0.95, duration: 400 });
+    this.tweens.add({
+      targets: light,
+      alpha: 0.6,
+      delay: 400,
+      duration: 500,
+      yoyo: true,
+      repeat: -1,
+    });
   }
 
   private updateLooks(activity: Activity): void {
@@ -762,6 +931,8 @@ export class HouseScene extends Phaser.Scene {
 
   private inDanger(): boolean {
     if (this.vitals.secondsUntilLifeLost !== null) return true;
+    const isLoud = this.speakers.some((s) => s.room === this.currentRoom && !s.isBroken);
+    if (isLoud && !hasPower(this.ctx.save.worn, 'soundproof')) return true;
     return this.cats.some(
       (cat) =>
         !cat.beaten &&
@@ -806,6 +977,7 @@ export class HouseScene extends Phaser.Scene {
 
   private die(): void {
     this.state = 'ended';
+    this.ctx.onProgress(null);
     this.sendHud(false);
     this.sleepText.setVisible(false);
     this.bird.stop().setTexture('bird-ouch').setAlpha(1);
