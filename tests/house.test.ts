@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LAST_LEVEL, levelConfig, START_SEEDS } from '../src/core/balance';
-import { fireOf, furnitureSpec } from '../src/core/furniture';
+import { fireOf, furnitureSpec, waterOf } from '../src/core/furniture';
 import { contains, overlaps } from '../src/core/geometry';
 import { exitPath, floorY, generateHouse, type House } from '../src/core/house';
 import { HouseRun } from '../src/core/houseRun';
@@ -107,6 +107,43 @@ describe('generateHouse', { timeout: 20_000 }, () => {
     expect(fireplaces).toBeGreaterThan(1000);
   });
 
+  it('has small gaps next to rooms without a door in between, and keeps them clear', () => {
+    let gaps = 0;
+    let shortcuts = 0;
+    forEachHouse((house) => {
+      gaps += house.gaps.length;
+      expect(house.gaps.length).toBeLessThanOrEqual(levelConfig(house.level).gaps);
+      for (const { between, opening } of house.gaps) {
+        const [left, right] = between.map((id) => house.rooms[id]!);
+        expect(left!.row).toBe(right!.row);
+        expect(right!.column).toBe(left!.column + 1);
+        const isDoor = house.doors.some(
+          (d) => d.to !== null && between.includes(d.from) && between.includes(d.to),
+        );
+        expect(isDoor).toBe(false);
+        const { wayOut } = levelConfig(house.level);
+        const isWholeWay = between.includes(0) && between.includes(wayOut.length - 1);
+        expect(isWholeWay).toBe(false);
+        if (between.every((id) => id < wayOut.length)) shortcuts++;
+        const landing = { x: opening.x - 60, y: opening.y, w: opening.w + 120, h: opening.h };
+        for (const item of [...left!.furniture, ...right!.furniture]) {
+          const { w, h } = furnitureSpec(item.kind);
+          expect(overlaps(landing, { x: item.x, y: item.y, w, h })).toBe(false);
+        }
+      }
+    });
+    expect(gaps).toBeGreaterThan(1500);
+    expect(shortcuts).toBeGreaterThan(100);
+  });
+
+  it('has water in almost every first room', () => {
+    let dry = 0;
+    forEachHouse((house) => {
+      if (!house.rooms[0]!.furniture.some((item) => waterOf(item))) dry++;
+    });
+    expect(dry / (SEEDS.length * LAST_LEVEL)).toBeLessThan(0.03);
+  });
+
   it('gives every seed its own name', () => {
     forEachHouse((house) => {
       const ids = house.rooms.flatMap((r) => [...r.seeds, ...(r.surprise?.bonusSeeds ?? [])]);
@@ -163,12 +200,19 @@ describe('HouseRun', { timeout: 20_000 }, () => {
       for (let i = 0; i < 600 && stuckAt < 0; i++) {
         if (rng.next() < 0.3) collectOpenRooms(run);
         run.deposit(rng.pick(reachable()));
+        // Sometimes the sparrow slips through a gap.
+        const gap = house.gaps[rng.int(0, 40)];
+        if (gap?.between.some((id) => run.isRoomOpen(id)))
+          gap.between.forEach((id) => run.visit(id));
         if (!run.canStillEscape()) stuckAt = i;
       }
       expect(stuckAt).toBe(-1);
-      for (const door of exitPath(run.house)) {
+      collectOpenRooms(run);
+      for (let plan = run.escapePlan(); plan?.length; plan = run.escapePlan()) {
+        const door = plan[0]!;
+        expect(run.isRoomOpen(door.from)).toBe(true);
+        while (!run.isDoorOpen(door)) expect(run.deposit(door)).toMatch(/deposited|opened/);
         collectOpenRooms(run);
-        while (!run.isDoorOpen(door)) expect(run.deposit(door)).not.toBe('noSeeds');
       }
       expect(run.isDoorOpen(run.house.doors.at(-1)!)).toBe(true);
     });

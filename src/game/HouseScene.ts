@@ -7,8 +7,9 @@ import {
   PRESENT_SEEDS,
   SUPERPOWER_SECONDS,
 } from '../core/balance';
+import { BIRDS } from '../core/birds';
 import { hasPower } from '../core/clothes';
-import { fireOf, perchOf } from '../core/furniture';
+import { fireOf, furnitureSpec, perchOf, waterOf, type Furniture } from '../core/furniture';
 import { contains, overlaps, peckArea, type Rect } from '../core/geometry';
 import {
   CELL_H,
@@ -94,6 +95,8 @@ export class HouseScene extends Phaser.Scene {
   fires: Fire[] = [];
   private pickups: Pickup[] = [];
   private beds: Rect[] = [];
+  private pools: Rect[] = [];
+  private readonly beatenCats = new Set<RoomCat>();
   private counters = new Map<string, Phaser.GameObjects.Text>();
   private shutters = new Map<string, Phaser.GameObjects.Graphics>();
   private shutterBodies = new Map<string, Phaser.GameObjects.GameObject>();
@@ -109,6 +112,7 @@ export class HouseScene extends Phaser.Scene {
   private peckTime = 0;
   private peckCooldown = 0;
   private catSeen = false;
+  private gapSeen = false;
   private fireSeen = false;
   private mittsSeen = false;
   private playTime = 0;
@@ -130,6 +134,8 @@ export class HouseScene extends Phaser.Scene {
     this.surprisesSeen.clear();
     this.pickups = [];
     this.beds = [];
+    this.pools = [];
+    this.beatenCats.clear();
     this.counters.clear();
     this.shutters.clear();
     this.shutterBodies.clear();
@@ -139,7 +145,7 @@ export class HouseScene extends Phaser.Scene {
     this.groundedTime = this.turboTime = this.turboCooldown = 0;
     this.depositWait = this.messageWait = this.dropTime = 0;
     this.wasPressingDown = this.isMega = false;
-    this.wasTired = this.catSeen = this.fireSeen = this.mittsSeen = false;
+    this.wasTired = this.catSeen = this.fireSeen = this.mittsSeen = this.gapSeen = false;
     this.playTime = 0;
     this.peckTime = this.peckCooldown = 0;
   }
@@ -148,7 +154,8 @@ export class HouseScene extends Phaser.Scene {
     const { save, audio } = this.ctx;
     this.house = generateHouse(currentLevel(save), save.seed);
     this.run = new HouseRun(this.house, save.savings);
-    this.vitals = new Vitals(hasPower(save.worn, 'lightFeet') ? LIGHT_FEET_FACTOR : 1);
+    const shoes = hasPower(save.worn, 'lightFeet') ? LIGHT_FEET_FACTOR : 1;
+    this.vitals = new Vitals(BIRDS[save.bird].flyingCost * shoes);
     const { cat, heat } = levelConfig(this.house.level);
     this.currentRoom = this.house.rooms[0]!;
 
@@ -157,7 +164,8 @@ export class HouseScene extends Phaser.Scene {
     this.buildSolids();
     this.buildDoors();
     for (const room of this.house.rooms) {
-      if (room.cat) this.cats.push(new RoomCat(this, room, room.cat, cat, audio));
+      if (room.cat)
+        this.cats.push(new RoomCat(this, room, room.cat, cat, audio, this.kind.scaresCats));
       for (const item of room.furniture) {
         if (fireOf(item)) this.fires.push(new Fire(this, room, item, heat, audio));
       }
@@ -181,9 +189,10 @@ export class HouseScene extends Phaser.Scene {
     this.messageWait -= dt;
     const activity = this.moveBird(dt);
     this.trackRoom();
+    this.checkGaps();
     this.updateVitals(dt, activity);
     this.updatePeck(dt);
-    this.updateCats(dt);
+    this.updateCats(dt, activity === 'swim');
     this.updateFires(dt);
     for (const rain of this.rains) rain.update(dt, this.bird);
     this.collectPickups();
@@ -215,15 +224,27 @@ export class HouseScene extends Phaser.Scene {
     for (const wall of wallSegments(this.house)) this.addSolid(wall);
     for (const room of this.house.rooms) {
       for (const item of room.furniture) {
-        const perch = perchOf(item);
+        const water = this.kind.swims && waterOf(item);
+        const perch = water || perchOf(item);
         if (!perch) continue;
+        if (water) this.fillPool(item, water);
         this.addSolid({ ...perch, h: 8 }, true);
         if (item.kind === 'bed') this.beds.push({ ...perch, y: perch.y - 12, h: 24 });
       }
     }
   }
 
+  /** A swimming bird stands on the bottom, behind the front of the bath or aquarium. */
+  private fillPool(item: Furniture, water: { x: number; y: number; w: number }): void {
+    this.pools.push({ ...water, y: water.y - 12, h: 24 });
+    const { w, h } = furnitureSpec(item.kind);
+    const front = this.add.image(item.x, item.y, item.kind).setOrigin(0).setDisplaySize(w, h);
+    const surface = (water.y - item.y - 9) / front.scaleY;
+    front.setCrop(0, surface, front.width, front.height - surface).setDepth(DEPTH.water);
+  }
+
   private buildDoors(): void {
+    if (!this.kind.fitsGaps) for (const { opening } of this.house.gaps) this.addSolid(opening);
     for (const door of this.house.doors) {
       this.addSolid({ ...door.ledge, h: 8 }, true);
       this.counters.set(door.id, drawSlot(this, this.house, door));
@@ -294,10 +315,16 @@ export class HouseScene extends Phaser.Scene {
 
   private createBird(): void {
     const { x, y } = this.house.spawn;
-    this.bird = this.physics.add.sprite(x, y, 'bird-mid').setScale(BIRD_SCALE).setDepth(DEPTH.bird);
+    this.bird = this.physics.add
+      .sprite(x, y, 'bird-mid')
+      .setScale(this.birdScale)
+      .setDepth(DEPTH.bird);
     // The middle of the bird itself, without the space for hats above it.
     this.bird.setOrigin(0.5, (56 - BIRD_FRAME.y) / BIRD_FRAME.h);
-    this.bird.setBodySize(70, 60, false).setOffset(29, 46 - BIRD_FRAME.y);
+    // A duck is as hard to hit as a sparrow. The feet stay where they are in the drawing.
+    const narrow = this.kind.swims ? 1 / this.kind.size : 1;
+    const [w, h] = [70 * narrow, 60 * narrow];
+    this.bird.setBodySize(w, h, false).setOffset(64 - w / 2, 106 - h - BIRD_FRAME.y);
     this.physics.add.collider(this.bird, this.solids, undefined, (_bird, solid) => {
       const isPerch = (solid as Phaser.GameObjects.Zone).name === PERCH;
       return !isPerch || this.dropTime <= 0;
@@ -332,6 +359,14 @@ export class HouseScene extends Phaser.Scene {
     camera.fadeIn(350, 20, 18, 40);
   }
 
+  private get kind() {
+    return BIRDS[this.ctx.save.bird];
+  }
+
+  private get birdScale(): number {
+    return BIRD_SCALE * this.kind.size;
+  }
+
   // --- Every frame ---
 
   private moveBird(dt: number): Activity {
@@ -351,7 +386,8 @@ export class HouseScene extends Phaser.Scene {
     this.wasPressingDown = y > 0.5;
     this.groundedTime = onGround ? 0.12 : this.groundedTime - dt;
     if (this.turboTime <= 0) {
-      const speed = this.vitals.exhausted && this.vitals.superpower <= 0 ? TIRED_SPEED : FLY_SPEED;
+      const isSlow = this.vitals.exhausted && this.vitals.superpower <= 0;
+      const speed = (isSlow ? TIRED_SPEED : FLY_SPEED) * this.kind.speed;
       const blend = 1 - Math.exp(-9 * dt);
       const targetY = y === 0 ? SINK_SPEED : y * speed;
       body.velocity.x += (x * speed - body.velocity.x) * blend;
@@ -367,6 +403,7 @@ export class HouseScene extends Phaser.Scene {
       return 'fly';
     }
     const feet = { x: this.bird.x, y: body.bottom };
+    if (this.pools.some((pool) => contains(pool, feet))) return 'swim';
     return this.beds.some((bed) => contains(bed, feet)) ? 'bed' : 'perch';
   }
 
@@ -427,14 +464,15 @@ export class HouseScene extends Phaser.Scene {
     this.turboCooldown = TURBO_COOLDOWN;
     const still = x === 0 && y === 0;
     const angle = still ? (this.bird.flipX ? Math.PI : 0) : Math.atan2(y, x);
-    this.bird.setVelocity(Math.cos(angle) * TURBO_SPEED, Math.sin(angle) * TURBO_SPEED);
+    const speed = TURBO_SPEED * this.kind.speed;
+    this.bird.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
     this.ctx.audio.play('flap', 0.9, 0.7);
     for (let i = 0; i < 4; i++) this.leaveTrail(i * 50);
   }
 
   private leaveTrail(delay: number, tint = 0xffffff): void {
     this.time.delayedCall(delay, () => {
-      const ghost = this.add.image(this.bird.x, this.bird.y, 'bird-mid').setScale(BIRD_SCALE);
+      const ghost = this.add.image(this.bird.x, this.bird.y, 'bird-mid').setScale(this.birdScale);
       ghost.setOrigin(this.bird.originX, this.bird.originY).setTint(tint);
       ghost.setFlipX(this.bird.flipX).setAlpha(0.35).setDepth(DEPTH.cat);
       this.tweens.add({
@@ -450,6 +488,8 @@ export class HouseScene extends Phaser.Scene {
     const room = this.house.rooms.find((r) => contains(r.rect, this.bird));
     if (!room || room === this.currentRoom) return;
     this.currentRoom = room;
+    this.run.visit(room.id);
+    this.lightUp(room.id);
     if (room.surprise && !this.surprisesSeen.has(room.id)) {
       this.surprisesSeen.add(room.id);
       this.revealSurprise(room, room.surprise.kind);
@@ -457,11 +497,35 @@ export class HouseScene extends Phaser.Scene {
     if (room.cat && !room.surprise && !this.catSeen) {
       this.catSeen = true;
       const how = this.ctx.controls.touch ? 'Tik op Pikken' : 'Druk op F';
-      this.say(`Een kat! ${how} als hij vlak voor je snavel is.`, true);
+      this.say(
+        this.kind.scaresCats
+          ? 'Een kat! Hij is bang voor je.'
+          : `Een kat! ${how} als hij vlak voor je snavel is.`,
+        true,
+      );
     } else if (!this.fireSeen && this.fires.some((fire) => fire.room === room)) {
       this.fireSeen = true;
       this.say('Pas op, heet! Zie je een "!"? Dan komen de vlammen.', true);
     }
+  }
+
+  /** Takes the darkness away, also when the bird came in through a gap. */
+  private lightUp(roomId: number): void {
+    const darkness = this.darkness.get(roomId);
+    if (!darkness) return;
+    this.darkness.delete(roomId);
+    this.tweens.add({ targets: darkness, alpha: 0, duration: 700 });
+  }
+
+  private checkGaps(): void {
+    if (this.kind.fitsGaps || this.gapSeen) return;
+    const body = this.bird.body as Phaser.Physics.Arcade.Body;
+    const isAtGap = this.house.gaps.some(({ opening }) =>
+      overlaps({ x: body.x, y: body.y, w: body.width, h: body.height }, opening, 6),
+    );
+    if (!isAtGap) return;
+    this.gapSeen = true;
+    this.say('Dit gaatje is te klein. Alleen een mus past erdoor!', true);
   }
 
   private revealSurprise(room: Room, kind: SurpriseKind): void {
@@ -533,8 +597,12 @@ export class HouseScene extends Phaser.Scene {
       return;
     }
     audio.play('win', 0.7);
-    this.run.wallet += CAT_SEEDS;
-    this.say(`Hoera, de kat is verslagen! Je krijgt ${CAT_SEEDS} zaadjes.`, true);
+    // Only the first time, otherwise there is no need to choose between rooms any more.
+    const isFirst = !this.beatenCats.has(cat);
+    this.beatenCats.add(cat);
+    if (isFirst) this.run.wallet += CAT_SEEDS;
+    const reward = isFirst ? ` Je krijgt ${CAT_SEEDS} zaadjes.` : '';
+    this.say(`Hoera, de kat is verslagen!${reward}`, true);
   }
 
   private updateFires(dt: number): void {
@@ -564,11 +632,11 @@ export class HouseScene extends Phaser.Scene {
     this.say(`Au, heet! ${this.name} heeft zich gebrand!`, true);
   }
 
-  private updateCats(dt: number): void {
+  private updateCats(dt: number, isSwimming: boolean): void {
     const body = this.bird.body as Phaser.Physics.Arcade.Body;
     const birdBox = { x: body.x, y: body.y, w: body.width, h: body.height };
     for (const cat of this.cats) {
-      const here = cat.room === this.currentRoom;
+      const here = cat.room === this.currentRoom && !isSwimming;
       cat.update(dt, here ? this.bird : null);
       if (!here || cat.harmless || !overlaps(birdBox, cat.hitBox)) continue;
       if (!this.vitals.hit()) continue;
@@ -668,7 +736,7 @@ export class HouseScene extends Phaser.Scene {
     this.shutterBodies.get(door.id)!.destroy();
     const shutter = this.shutters.get(door.id)!;
     this.tweens.add({ targets: shutter, alpha: 0, duration: 300 });
-    this.tweens.add({ targets: this.darkness.get(door.to)!, alpha: 0, duration: 700 });
+    this.lightUp(door.to);
   }
 
   private updateLooks(activity: Activity): void {
@@ -676,6 +744,7 @@ export class HouseScene extends Phaser.Scene {
     if (protection > 1.4) this.bird.stop().setTexture('bird-ouch');
     else if (activity === 'fly') this.bird.play(tired ? 'tired-fly' : 'fly', true);
     else if (activity === 'bed') this.bird.stop().setTexture('bird-sleep');
+    else if (activity === 'swim') this.bird.stop().setTexture('bird-sit');
     else this.bird.stop().setTexture(tired ? 'bird-tired-sit' : 'bird-sit');
 
     // Two quick nods with the head.
@@ -694,7 +763,11 @@ export class HouseScene extends Phaser.Scene {
   private inDanger(): boolean {
     if (this.vitals.secondsUntilLifeLost !== null) return true;
     return this.cats.some(
-      (cat) => !cat.beaten && cat.room === this.currentRoom && Math.abs(cat.x - this.bird.x) < 330,
+      (cat) =>
+        !cat.beaten &&
+        !this.kind.scaresCats &&
+        cat.room === this.currentRoom &&
+        Math.abs(cat.x - this.bird.x) < 330,
     );
   }
 

@@ -470,7 +470,7 @@ kbd {
 }
 
 #shop-shelves h2 {
-  margin: 10px 0 6px;
+  margin: 8px 0 4px;
   font-size: 19px;
 }
 
@@ -483,8 +483,8 @@ kbd {
 .shelf button {
   display: grid;
   justify-items: center;
-  gap: 2px;
-  padding: 8px;
+  gap: 1px;
+  padding: 5px 8px;
   color: var(--ink);
   background: #fff;
 }
@@ -499,7 +499,7 @@ kbd {
 }
 
 .shelf img {
-  height: 76px;
+  height: 62px;
   max-width: 100%;
 }
 

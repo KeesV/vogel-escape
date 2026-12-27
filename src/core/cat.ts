@@ -13,6 +13,9 @@ export const CAT = {
   /** How far a peck throws it back, and how long that takes. */
   knockBack: 90,
   knockBackSeconds: 0.3,
+  /** How much faster than walking it runs away, and from how far. */
+  fleeFactor: 2.6,
+  fleeSight: 330,
 } as const;
 
 /** What makes a cat easy or hard; differs per level. */
@@ -27,7 +30,7 @@ export interface CatSettings {
   sleepSeconds: number;
 }
 
-export type CatMode = 'walk' | 'crouch' | 'jump' | 'rest' | 'hurt' | 'beaten';
+export type CatMode = 'walk' | 'crouch' | 'jump' | 'rest' | 'hurt' | 'beaten' | 'flee';
 
 /** A cat that patrols the floor, crouches as a warning and then jumps at the bird. */
 export class Cat {
@@ -46,6 +49,8 @@ export class Cat {
     private readonly minX: number,
     private readonly maxX: number,
     private readonly settings: CatSettings,
+    /** Whether it runs away from this bird instead of jumping at it. */
+    private readonly isAfraid = false,
   ) {
     this.x = (minX + maxX) / 2;
   }
@@ -55,14 +60,19 @@ export class Cat {
     return this.mode === 'beaten' ? this.settings.sleepSeconds - this.time : null;
   }
 
-  /** A dizzy or beaten cat cannot hurt the bird. */
+  /** A dizzy, beaten or frightened cat cannot hurt the bird. */
   get harmless(): boolean {
+    return this.isAfraid || this.isDown;
+  }
+
+  /** Dizzy or asleep after a peck. */
+  get isDown(): boolean {
     return this.mode === 'hurt' || this.mode === 'beaten';
   }
 
   /** A peck from a bird at `birdX` costs one life; false when it does not count. */
   peck(birdX: number): boolean {
-    if (this.harmless) return false;
+    if (this.isDown) return false;
     this.lives--;
     this.knock = birdX < this.x ? 1 : -1;
     this.facing = birdX < this.x ? -1 : 1;
@@ -75,6 +85,10 @@ export class Cat {
   /** `bird` is relative to the floor (y = height above it), or null when it is elsewhere. */
   update(dt: number, bird: Point | null): void {
     this.time += dt;
+    if (this.isAfraid && !this.isDown) {
+      this.beAfraid(dt, bird);
+      return;
+    }
     switch (this.mode) {
       case 'walk':
         this.walk(dt);
@@ -117,6 +131,18 @@ export class Cat {
     this.height = Math.max(0, this.height - 400 * dt);
     if (this.time > CAT.knockBackSeconds) return;
     const x = this.x + (this.knock * CAT.knockBack * dt) / CAT.knockBackSeconds;
+    this.x = Math.min(this.maxX, Math.max(this.minX, x));
+  }
+
+  private beAfraid(dt: number, bird: Point | null): void {
+    if (!bird || Math.abs(bird.x - this.x) > CAT.fleeSight) {
+      if (this.mode !== 'walk') this.switchTo('walk');
+      this.walk(dt);
+      return;
+    }
+    if (this.mode !== 'flee') this.switchTo('flee');
+    this.facing = bird.x < this.x ? 1 : -1;
+    const x = this.x + this.facing * this.settings.walkSpeed * CAT.fleeFactor * dt;
     this.x = Math.min(this.maxX, Math.max(this.minX, x));
   }
 

@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { BIRDS } from '../src/core/birds';
 import { clothing, CLOTHING_IDS, hasPower } from '../src/core/clothes';
 import { escaped, newGame, type SaveGame } from '../src/core/saveGame';
-import { buy, isWorn, openPresent, putOn, takeOff } from '../src/core/wardrobe';
+import {
+  buy,
+  buyBird,
+  chooseBird,
+  isWorn,
+  openPresent,
+  putOn,
+  takeOff,
+} from '../src/core/wardrobe';
 
 const rich = (): SaveGame => ({ ...newGame('Pip', 7), savings: 100 });
 
@@ -21,6 +30,17 @@ describe('wardrobe', () => {
     game = takeOff(putOn(game, 'hat'), 'sneakers');
     expect(game.worn).toEqual({ head: 'hat', belly: 'hero-suit' });
     expect(putOn(game, 'party-hat')).toBe(game);
+  });
+
+  it('buys a bird, takes it along and keeps the clothes on', () => {
+    const dressed = buy(rich(), 'hat')!;
+    const game = buyBird(dressed, 'duck')!;
+    expect(game).toMatchObject({ birds: ['sparrow', 'duck'], bird: 'duck', worn: { head: 'hat' } });
+    expect(game.savings).toBe(dressed.savings - BIRDS.duck.price);
+    expect(buyBird(game, 'duck')).toBeNull();
+    expect(buyBird({ ...game, savings: BIRDS.eagle.price - 1 }, 'eagle')).toBeNull();
+    expect(chooseBird(game, 'sparrow').bird).toBe('sparrow');
+    expect(chooseBird(game, 'eagle')).toBe(game);
   });
 
   it('only gives a power while the clothes are worn', () => {

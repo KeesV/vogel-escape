@@ -18,8 +18,8 @@ Lucas en Kees mogen alles nog omgooien.
 | ✅ 2   | Op reis                | echte levels en het filmpje met het raam             | 1–5    |
 | ✅ 3   | De shop                | shop, kleren en de megaturbo                         | 1–5    |
 | ✅ 4   | De hete keuken         | grotere huizen, kookplaat en open haard, ovenwantjes | 1–12   |
-| 👉 5   | Nieuwe vogels          | eend en adelaar                                      | 1–12   |
-| 6      | Herrie!                | speaker, koptelefoon, bank                           | 1–20   |
+| ✅ 5   | Nieuwe vogels          | eend en adelaar                                      | 1–12   |
+| 👉 6   | Herrie!                | speaker, koptelefoon, bank                           | 1–20   |
 | 7      | Pats!                  | vliegenmepper, helmpje, papegaai                     | 1–29   |
 | 8      | Gekke vogels           | flamingo, reiger, geheime winkel                     | 1–29   |
 | 9      | Het allergrootste huis | level 30 en het eindfilmpje                          | 1–30   |
@@ -72,7 +72,7 @@ niet voor elke vogel opnieuw te tekenen.
 in `balance.ts` staat. De vijf filmpjes komen in willekeurige volgorde langs.
 Later maken we er meer.
 
-## 👉 Versie 5: Nieuwe vogels
+## ✅ Versie 5: Nieuwe vogels
 
 - Vogels kopen in de shop en vóór elk huis kiezen wie er meegaat.
 - **Eend:** langzaam, maar kan zwemmen en in het water uitrusten. Daarvoor komen er baden en aquariums.
@@ -81,7 +81,10 @@ Later maken we er meer.
 
 **Klaar als:** elke vogel anders vliegt en elk huis met elke vogel uit te spelen is.
 
-## Versie 6: Herrie!
+**Zo is het geworden:** alle kleren passen op alle vogels. Ben je dood, dan mag je eerst omkleden of een
+andere vogel kiezen die je al hebt.
+
+## 👉 Versie 6: Herrie!
 
 - Levels 13 tot en met 20, met duurdere kamers en minder zitplekken.
 - Nieuw gevaar: de **speaker**.

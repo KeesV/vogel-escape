@@ -18,6 +18,7 @@ const ANIMATION: Record<CatMode, string> = {
   rest: 'cat-idle',
   hurt: 'cat-hurt',
   beaten: 'cat-dead',
+  flee: 'cat-walk',
 };
 
 /** Draws the cat of a room and lets it react to the bird. */
@@ -36,8 +37,9 @@ export class RoomCat {
     range: { minX: number; maxX: number },
     private readonly settings: CatSettings,
     private readonly audio: GameAudio,
+    isAfraid: boolean,
   ) {
-    this.cat = new Cat(range.minX, range.maxX, settings);
+    this.cat = new Cat(range.minX, range.maxX, settings, isAfraid);
     this.floor = floorY(room);
     this.sprite = scene.add.sprite(0, 0, 'cat-walk').setOrigin(0.5, 0.97).setScale(SCALE);
     this.sprite.setDepth(DEPTH.cat);
@@ -81,7 +83,8 @@ export class RoomCat {
     if (mode !== this.lastMode) {
       this.lastMode = mode;
       if (mode === 'crouch') this.audio.play('meow', 0.7);
-      this.sprite.play(ANIMATION[mode]);
+      if (mode === 'flee') this.audio.play('meow', 0.5, 1.7);
+      this.sprite.play({ key: ANIMATION[mode], timeScale: mode === 'flee' ? 2.5 : 1 });
     }
     const crouching = mode === 'crouch';
     this.sprite.setPosition(x, this.floor - height).setFlipX(facing < 0);
@@ -99,7 +102,7 @@ export class RoomCat {
     const stirs = awakeIn !== null && awakeIn < STIR_SECONDS;
     this.sprite.setAngle(stirs ? spin * 5 : 0);
     this.stars.setPosition(x + spin * 8, this.floor - height - (this.beaten ? 62 : CAT.height));
-    this.stars.setVisible(this.cat.harmless).setAngle(spin * 6);
+    this.stars.setVisible(this.cat.isDown).setAngle(spin * 6);
     if (mode === 'hurt') this.hearts.forEach((heart) => (heart.y -= 18));
   }
 }

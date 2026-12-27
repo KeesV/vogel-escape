@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { BIRD_IDS } from '../core/birds';
 import { FURNITURE } from '../core/furniture';
 import { BIRD_POSES } from './birdArt';
 
@@ -28,11 +29,14 @@ export type SoundKey = (typeof SOUNDS)[number];
 export function loadAssets(load: Phaser.Loader.LoaderPlugin): void {
   load.setPath('assets');
   for (const kind of [...Object.keys(FURNITURE), 'exit']) {
-    if (kind === 'stove') load.svg(kind, 'furniture/stove.svg');
+    if (kind === 'stove' || kind === 'bathtub') load.svg(kind, `furniture/${kind}.svg`);
     else load.image(kind, `furniture/${kind}.webp`);
   }
   // As text, because clothes are added to the drawings.
-  for (const pose of BIRD_POSES) load.text(`bird-${pose}`, `bird/${pose}.svg`);
+  for (const bird of BIRD_IDS) {
+    const folder = bird === 'sparrow' ? 'bird' : `bird/${bird}`;
+    for (const pose of BIRD_POSES) load.text(`${bird}-${pose}`, `${folder}/${pose}.svg`);
+  }
   for (const item of ['seed', 'heart', 'bolt', 'bowl', 'present', 'flame'])
     load.svg(item, `items/${item}.svg`);
   for (const action of ['walk', 'idle', 'jump', 'hurt', 'dead']) {

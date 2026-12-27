@@ -160,6 +160,19 @@ describe('Cat', () => {
     expect(cat).toMatchObject({ mode: 'walk', lives: CAT.lives, harmless: false });
   });
 
+  it('runs away from an eagle and never hurts it, but can still be pecked', () => {
+    const cat = new Cat(0, 700, levelConfig(LAST_LEVEL).cat, true);
+    const start = cat.x;
+    for (let t = 0; t < 0.5; t += 0.05) {
+      cat.update(0.05, { x: start - 100, y: 40 });
+      expect(cat).toMatchObject({ mode: 'flee', harmless: true });
+    }
+    expect(cat.x).toBeGreaterThan(start + 100);
+    cat.update(0.05, null);
+    expect(cat.mode).toBe('walk');
+    expect([cat.peck(0), cat.peck(0)]).toEqual([true, false]);
+  });
+
   it('wakes up faster in every next house', () => {
     const times = Array.from({ length: LAST_LEVEL }, (_, i) => levelConfig(i + 1).cat.sleepSeconds);
     times.slice(1).forEach((time, i) => expect(time).toBeLessThan(times[i]!));
@@ -252,13 +265,19 @@ describe('SaveGame', () => {
     const old = { version: 2, birdName: 'Pip', seed: 9, completed: 2, filmSeen: 3, savings: 12 };
     const game = load(memoryStore(JSON.stringify(old)))!;
     expect(game).toMatchObject({ completed: 2, savings: 12, owned: [], worn: {}, atShop: true });
+    expect(game).toMatchObject({ birds: ['sparrow'], bird: 'sparrow' });
     expect(load(memoryStore(JSON.stringify({ ...old, completed: 0 })))!.atShop).toBe(false);
   });
 
-  it('drops unknown clothes but keeps the game', () => {
+  it('drops unknown birds and clothes but keeps the game', () => {
     const game = newGame('Pip', 1);
     const odd = { ...game, owned: ['hat', 'jetpack'], worn: { feet: 'hat', belly: 'jetpack' } };
     expect(load(memoryStore(JSON.stringify(odd)))).toEqual({ ...game, owned: ['hat'], worn: {} });
+    const oddBird = { ...game, birds: ['duck', 'dragon'], bird: 'dragon' };
+    expect(load(memoryStore(JSON.stringify(oddBird)))).toEqual({
+      ...game,
+      birds: ['sparrow', 'duck'],
+    });
   });
 
   it('keeps the game playable when the browser refuses to save', () => {

@@ -50,7 +50,7 @@ Raakt een gevaar je, dan verlies je **precies 1 leven** (nooit meer).
 - Met de knop **Pikken** (op de computer **F**) pikt de vogel naar wat vlak vóór zijn snavel is. Pikken kost geen energie.
 - De kat heeft **2 levens**; je ziet ze als hartjes boven zijn kop.
 - **Eerste pik:** de kat schuift achteruit en is even duizelig. Dan kan hij je niks doen.
-- **Tweede pik:** de kat is **verslagen** en valt in slaap. Je krijgt **2 zaadjes**.
+- **Tweede pik:** de kat is **verslagen** en valt in slaap. Je krijgt **2 zaadjes**, maar alleen de eerste keer per kat.
 - Na een tijdje wordt hij weer wakker, met 2 levens. In elk volgend huis gaat dat sneller: van **10 seconden** in huis 1 tot **6 seconden** in huis 12, en later tot 4 seconden in huis 30. Vlak daarvoor zie je hem al bewegen.
 
 ### Vuur
@@ -92,7 +92,7 @@ Meestal iets goeds, soms een valstrik:
 - Je mag een **deel** inleggen en later terugkomen.
 - Als het vakje vol is, gaat de deur open.
 - **Nooit vastlopen:** elk huis bevat altijd genoeg zaadjes om de uitgang te bereiken, plus wat extra kamers — maar niet genoeg voor álle kamers. Je moet dus kiezen. (In de huizen met maar één extra kamer, level 1 en 2, kan het wel als je alles vindt.)
-  - Een bakje bij een **extra** kamer weigert zaadjes die je nog nodig hebt voor de weg naar de grote deur. Zo kun je echt nooit vastlopen.
+  - Een bakje weigert zaadjes die je nog nodig hebt om bij de grote deur te komen. Zo kun je echt nooit vastlopen.
 - **Spaarpot:** overgebleven zaadjes neem je mee naar de shop en het volgende huis.
 - Bij het begin van het spel krijg je **startzaadjes**.
 
@@ -119,12 +119,20 @@ Je begint met de **mus**. Andere vogels zijn niet beter, maar **anders**.
 
 | Vogel | Sterk 💪 | Zwak 😓 |
 |---|---|---|
-| 🐦 Mus (start) | klein, past door kleine gaatjes | niks bijzonders |
-| 🦆 Eend | kan zwemmen in bad/aquarium en daar uitrusten | langzaam |
-| 🦅 Adelaar | supersnel, de kat is bang voor hem | groot, past niet overal door, sneller moe |
+| 🐦 Mus (start) | klein, past door kleine gaatjes: een gratis sluipweg | niks bijzonders |
+| 🦆 Eend (40) | zwemt in bad en aquarium: rust daar **helemaal** uit, en katten durven er niet te komen | langzaam |
+| 🦅 Adelaar (60) | supersnel, de kat vlucht voor hem en doet hem niks | sneller moe, past niet door gaatjes |
 | 🦜 Papegaai | kan praten en mensen afleiden (vliegenmepper even stil) | duur |
 | 🦩 Flamingo | staat op één poot en kan **overal** uitrusten | opvallend roze, gevaren zien hem sneller |
 | 🪶 Reiger | lange snavel: pakt zaadjes van ver en uit kieren | lange poten, botst sneller, lastiger te besturen |
+
+- In de shop kies je **vóór elk huis wie er meegaat**. Alle kleren passen op alle vogels.
+- **Dood?** Dan mag je eerst omkleden: een andere vogel of andere kleren kiezen die je al hebt. Kopen kan dan niet.
+
+### Kleine gaatjes
+
+- Vanaf huis 3 zit er soms een **gaatje** in de muur, vlak boven de vloer. Alleen de mus past erdoor.
+- Zo kom je gratis in een kamer die nog dicht is. Een gaatje kan een paar kamers op weg naar de grote deur overslaan, maar nooit alles.
 
 ### Bank 🏦
 

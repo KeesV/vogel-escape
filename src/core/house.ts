@@ -13,6 +13,7 @@ const OPENING_HEIGHT = 120;
 const HATCH_WIDTH = 130;
 const LEDGE_WIDTH = 130;
 const EXIT_SIZE = { w: 110, h: 198 };
+const GAP_HEIGHT = 46;
 
 export type RoomKind = 'start' | 'empty' | 'normal' | 'kitchen' | 'bedroom' | 'surprise';
 export type SurpriseKind =
@@ -31,6 +32,8 @@ export interface Room {
   rect: Rect;
   furniture: Furniture[];
   seeds: Seed[];
+  /** Openings of small gaps in the walls of this room, right above the floor. */
+  gaps: Rect[];
   /** Floor range where a cat walks. */
   cat?: { minX: number; maxX: number };
   /** Seconds the fires in this room are ahead, so they do not all burn at once. */
@@ -50,11 +53,18 @@ export interface Door {
   bowl: Point;
 }
 
+/** A hole in the wall between two rooms without a door; free, but only for a small bird. */
+export interface Gap {
+  between: [left: number, right: number];
+  opening: Rect;
+}
+
 export interface House {
   level: number;
   seed: number;
   rooms: Room[];
   doors: Door[];
+  gaps: Gap[];
   spawn: Point;
 }
 
@@ -114,6 +124,7 @@ const FLOOR_ITEMS: readonly FurnitureKind[] = [
   'stool',
   'plant',
   'roses',
+  'fishtank',
 ];
 const WALL_DECORATION: readonly FurnitureKind[] = ['painting', 'poker', 'portrait', 'window'];
 
@@ -150,12 +161,14 @@ export function generateHouse(level: number, seed: number): House {
     furniture: [],
     seeds: [],
     fireOffset: rng.next() * 5,
+    gaps: [],
   }));
 
   const doors = plan.links.map(([from, to]) =>
     makeDoor(rooms[from]!, rooms[to]!, kinds[to] === 'surprise' ? surprisePrice : roomPrice, rng),
   );
   doors.push(makeExit(rooms[pathLength - 1]!, doors, exitPrice, rng));
+  const gaps = makeGaps(rooms, pathLength, doors, config.gaps, rng);
 
   const spawn = furnishStart(rooms[START]!, doors, config, rng);
   for (const room of rooms) {
@@ -179,7 +192,7 @@ export function generateHouse(level: number, seed: number): House {
   const seedsOnPath = pathCost + spareSeeds(extraPrices, config.bedroomSeeds, rng);
   spreadSeeds(rooms.slice(0, pathLength), costs, seedsOnPath, doors, rng);
 
-  return { level, seed, rooms, doors, spawn };
+  return { level, seed, rooms, doors, gaps, spawn };
 }
 
 /**
@@ -336,6 +349,43 @@ function makeExit(room: Room, doors: Door[], price: number, rng: Rng): Door {
   };
 }
 
+function makeGaps(
+  rooms: Room[],
+  pathLength: number,
+  doors: Door[],
+  amount: number,
+  rng: Rng,
+): Gap[] {
+  /** A shortcut may skip a part of the way out, but never everything from start to big door. */
+  const isFair = (a: number, b: number) =>
+    Math.abs(a - b) <= 3 && !(Math.min(a, b) === START && Math.max(a, b) === pathLength - 1);
+  const isExtra = (id: number) => id >= pathLength;
+  const candidates = rooms.flatMap((left) =>
+    rooms
+      .filter((right) => right.row === left.row && right.column === left.column + 1)
+      .filter(
+        (right) =>
+          !doors.some((d) => [d.from, d.to].includes(left.id) && [d.from, d.to].includes(right.id)),
+      )
+      .filter(({ id }) => isExtra(left.id) || isExtra(id) || isFair(left.id, id))
+      .map((right) => ({ left, right })),
+  );
+  return rng
+    .shuffle(candidates)
+    .slice(0, amount)
+    .map(({ left, right }) => {
+      const opening = {
+        x: right.column * CELL_W - WALL / 2,
+        y: floorY(left) - GAP_HEIGHT,
+        w: WALL,
+        h: GAP_HEIGHT,
+      };
+      left.gaps.push(opening);
+      right.gaps.push(opening);
+      return { between: [left.id, right.id], opening };
+    });
+}
+
 /** Places that must stay free of furniture so every door can be reached. */
 function reservedAreas(room: Room, doors: Door[]): Rect[] {
   const areas: Rect[] = [];
@@ -351,6 +401,8 @@ function reservedAreas(room: Room, doors: Door[]): Rect[] {
       areas.push({ x: x - 100, y, w: w + 200, h });
     } else areas.push({ x: x - 5, y: y - 210, w: w + 10, h: h + 310 });
   }
+  for (const { x, y, w, h } of room.gaps)
+    areas.push({ x: x - 70, y: y - 20, w: w + 140, h: h + 20 });
   return areas;
 }
 
@@ -425,7 +477,9 @@ function decorate(room: Room, doors: Door[], amount: number, rng: Rng): void {
 
 function furnishStart(room: Room, doors: Door[], { furniture }: LevelConfig, rng: Rng): Point {
   const window = placeOnWall(room, doors, 'window', [320, 370], 16, rng);
-  placeOnFloor(room, doors, rng.shuffle(FLOOR_ITEMS).slice(0, furniture.start), rng);
+  // Water in the first room, so a duck always has a place to rest.
+  const items = rng.shuffle(FLOOR_ITEMS).slice(0, furniture.start - 1);
+  placeOnFloor(room, doors, [rng.pick(['bathtub', 'fishtank'] as const), ...items], rng);
   placeOnWall(room, doors, 'shelf', [200, 330], 45, rng);
   decorate(room, doors, 1, rng);
   return window
@@ -453,7 +507,7 @@ function furnishKitchen(room: Room, doors: Door[], { kitchenCat }: LevelConfig, 
 }
 
 function furnishBedroom(room: Room, doors: Door[], rng: Rng): void {
-  placeOnFloor(room, doors, ['bed', ...rng.shuffle(['lamp', 'cabinet', 'stool'] as const)], rng);
+  placeOnFloor(room, doors, ['bed', ...rng.shuffle(['lamp', 'cabinet', 'bathtub'] as const)], rng);
   decorate(room, doors, 2, rng);
 }
 

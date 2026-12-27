@@ -7,6 +7,8 @@ interface FurnitureSpec {
   perch?: { x: number; y: number; w: number };
   /** Where flames come, relative to the top left of the picture. */
   fire?: Rect;
+  /** Height of the bottom a swimming bird stands on, below which it is hidden by the water. */
+  water?: { x: number; y: number; w: number };
 }
 
 export const FURNITURE = {
@@ -33,6 +35,18 @@ export const FURNITURE = {
   },
   counter: { w: 190, h: 62, perch: { x: 12, y: 5, w: 160 } },
   fridge: { w: 130, h: 172, perch: { x: 4, y: 4, w: 122 } },
+  bathtub: {
+    w: 230,
+    h: 100,
+    perch: { x: 10, y: 20, w: 210 },
+    water: { x: 22, y: 38, w: 186 },
+  },
+  fishtank: {
+    w: 190,
+    h: 130,
+    perch: { x: 6, y: 4, w: 178 },
+    water: { x: 16, y: 46, w: 158 },
+  },
   bed: { w: 270, h: 100, perch: { x: 24, y: 58, w: 222 } },
   chest: { w: 200, h: 62, perch: { x: 24, y: 8, w: 152 } },
   shelf: { w: 180, h: 42, perch: { x: 4, y: 14, w: 172 } },
@@ -61,4 +75,10 @@ export function perchOf(item: Furniture): { x: number; y: number; w: number } | 
 export function fireOf(item: Furniture): Rect | null {
   const fire = furnitureSpec(item.kind).fire;
   return fire ? { ...fire, x: item.x + fire.x, y: item.y + fire.y } : null;
+}
+
+/** Where a bird that can swim floats, if this piece of furniture has water in it. */
+export function waterOf(item: Furniture): { x: number; y: number; w: number } | null {
+  const water = furnitureSpec(item.kind).water;
+  return water ? { ...water, x: item.x + water.x, y: item.y + water.y } : null;
 }

@@ -1,3 +1,4 @@
+import { BIRDS, type BirdId } from './birds';
 import { clothing, CLOTHING_IDS, type ClothingId } from './clothes';
 import { Rng } from './rng';
 import { currentLevel, type SaveGame } from './saveGame';
@@ -7,6 +8,17 @@ export function buy(game: SaveGame, id: ClothingId): SaveGame | null {
   const { price } = clothing(id);
   if (game.owned.includes(id) || game.savings < price) return null;
   return putOn({ ...game, savings: game.savings - price, owned: [...game.owned, id] }, id);
+}
+
+/** Pays for a bird and takes it along; null when that is not possible. */
+export function buyBird(game: SaveGame, id: BirdId): SaveGame | null {
+  const { price } = BIRDS[id];
+  if (game.birds.includes(id) || game.savings < price) return null;
+  return { ...game, savings: game.savings - price, birds: [...game.birds, id], bird: id };
+}
+
+export function chooseBird(game: SaveGame, id: BirdId): SaveGame {
+  return game.birds.includes(id) ? { ...game, bird: id } : game;
 }
 
 /** Puts something on in place of what was there; the rest of the outfit stays. */

@@ -130,9 +130,9 @@ function randomSeed(): number {
 }
 
 /** Picture of the bird for in a menu, in its own clothes. */
-function portrait(pose: BirdPose, { worn }: SaveGame): string {
+function portrait(pose: BirdPose, look: SaveGame): string {
   // Without a hat there is no need for space above the head.
-  return birdPicture(pose, worn, worn.head ? undefined : { x: 0, y: 0, w: 128, h: 118 });
+  return birdPicture(pose, look, look.worn.head ? undefined : { x: 0, y: 0, w: 128, h: 118 });
 }
 
 function showTitle(audio: GameAudio): void {
@@ -208,10 +208,12 @@ async function enterHouse(current: SaveGame, audio: GameAudio): Promise<void> {
   void play(inside, audio);
 }
 
-function openShop(current: SaveGame, audio: GameAudio): void {
+/** The shop, or only the player's own things when the bird has not escaped. */
+function openShop(current: SaveGame, audio: GameAudio, isWardrobe = false): void {
   leaveHouse(audio);
   shop.show({
     game: current,
+    isWardrobe,
     nextHouse: currentLevel(current),
     play: (sound, volume) => audio.play(sound, volume),
     onChange: (changed) => save(store, changed),
@@ -236,12 +238,12 @@ async function play(start: SaveGame, audio: GameAudio): Promise<void> {
     save(store, current);
     const { inSentence, slot } = clothing(present.id);
     const isOn = current.worn[slot] === present.id;
-    if (isOn) void dressBird(game.textures, current.worn);
+    if (isOn) void dressBird(game.textures, current);
     return `In het cadeau: ${inSentence}!${isOn ? '' : ' Dat ligt klaar in de shop.'}`;
   };
 
   paused = false;
-  await dressBird(game.textures, current.worn).catch(() => undefined);
+  await dressBird(game.textures, current).catch(() => undefined);
   panel.hide();
   hud.show(currentLevel(current));
   controls.enabled = true;
@@ -267,7 +269,7 @@ function pause(audio: GameAudio): void {
   game.scene.pause('house');
   game.sound.pauseAll();
   panel.show({
-    bird: birdPicture('sit', load(store)?.worn ?? {}),
+    bird: birdPicture('sit', load(store) ?? newGame('', 0)),
     title: 'Pauze',
     text: 'Even uitrusten. Als je stopt, begin je dit huis later opnieuw.',
     help: true,
@@ -294,12 +296,18 @@ function resume(): void {
 }
 
 function showDead(current: SaveGame, audio: GameAudio): void {
+  const hasChoice = current.birds.length > 1 || current.owned.length > 0;
   controls.enabled = false;
   panel.show({
     bird: portrait('ouch', current),
     title: 'O nee!',
     text: `${current.birdName} heeft geen levens meer. De zaadjes uit dit huis ben je kwijt, maar je spaarpot is veilig.`,
-    buttons: [{ text: 'Probeer dit huis opnieuw', onClick: () => void play(current, audio) }],
+    buttons: [
+      { text: 'Probeer dit huis opnieuw', onClick: () => void play(current, audio) },
+      ...(hasChoice
+        ? [{ text: 'Eerst omkleden', quiet: true, onClick: () => openShop(current, audio, true) }]
+        : []),
+    ],
   });
 }
 

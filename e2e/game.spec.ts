@@ -228,6 +228,56 @@ test('two pecks beat the cat, and then it is harmless', async ({ page }) => {
   expect((await lives()).bird).toBe(3);
 });
 
+test('only the sparrow fits through a gap, and birds can be bought and swapped', async ({
+  page,
+}) => {
+  // This house has a gap in the wall of the first room.
+  await page.goto('/?debug&seed=1&level=9&shop&savings=60');
+  await page.getByLabel('Hoe heet jouw vogel?').fill('Pip');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: 'Eend' }).click();
+  await page.getByRole('button', { name: 'Koop voor 40 zaadjes' }).click();
+  await expect(page.locator('#shop-purse b')).toHaveText('20');
+  await page.getByRole('button', { name: 'Vlieg naar huis 9' }).click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await expect.poll(() => birdPosition(page)).not.toBeNull();
+
+  /** Flies from the first room into the gap and returns whether the bird came out behind it. */
+  const flyIntoGap = async () => {
+    const wall = await page.evaluate(() => {
+      const { bird, run } = window.vogelEscape.scene.getScene<HouseScene>('house');
+      const { between, opening } = run.house.gaps.find((g) => g.between.includes(0))!;
+      const isRight = between[0] === 0;
+      bird.body!.reset(opening.x + (isRight ? -50 : 78), opening.y + 12);
+      return { isRight, x: opening.x };
+    });
+    const key = wall.isRight ? 'ArrowRight' : 'ArrowLeft';
+    await page.keyboard.down(key);
+    await passTime(page, 0.7);
+    await page.keyboard.up(key);
+    const { x } = (await birdPosition(page))!;
+    return wall.isRight ? x > wall.x + 28 : x < wall.x;
+  };
+  expect(await flyIntoGap()).toBe(false);
+  await expect(page.getByText('Alleen een mus past erdoor')).toBeVisible();
+
+  // After losing all lives the player may take another bird, but buys nothing.
+  await page.evaluate(() => {
+    const { vitals } = window.vogelEscape.scene.getScene<HouseScene>('house');
+    vitals.lives = 1;
+    vitals.protection = 0;
+    vitals.hit();
+  });
+  await page.getByRole('button', { name: 'Eerst omkleden' }).click();
+  await expect(page.getByRole('button', { name: 'Adelaar' })).toBeHidden();
+  await page.getByRole('button', { name: 'Mus' }).click();
+  await page.getByRole('button', { name: 'Neem mee' }).click();
+  await page.getByRole('button', { name: 'Terug naar huis 9' }).click();
+  await expect(page.locator('#hud')).toBeVisible();
+  await expect.poll(() => birdPosition(page)).not.toBeNull();
+  expect(await flyIntoGap()).toBe(true);
+});
+
 test('flames burn the bird, but not with oven mitts', async ({ page }) => {
   /** Keeps the bird above the stove for more than one round of the fire. */
   const hangAboveStove = () =>

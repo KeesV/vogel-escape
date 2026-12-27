@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
-import type { Outfit } from '../core/clothes';
-import { BIRD_FRAME, BIRD_POSES, birdPicture, setBirdDrawing } from './birdArt';
+import { BIRD_IDS } from '../core/birds';
+import { BIRD_FRAME, BIRD_POSES, birdPicture, setBirdDrawing, type BirdLook } from './birdArt';
 
 const textureKey = (pose: string) => `bird-${pose}`;
 let latest = 0;
@@ -8,22 +8,24 @@ let latest = 0;
 /** Makes the empty textures that `dressBird` draws on. */
 export function createBirdTextures(scene: Phaser.Scene): void {
   for (const pose of BIRD_POSES) {
-    setBirdDrawing(pose, scene.cache.text.get(textureKey(pose)) as string);
+    for (const bird of BIRD_IDS) {
+      setBirdDrawing(bird, pose, scene.cache.text.get(`${bird}-${pose}`) as string);
+    }
     scene.textures.createCanvas(textureKey(pose), BIRD_FRAME.w, BIRD_FRAME.h);
   }
 }
 
 /**
- * Draws the bird with these clothes. The textures stay the same, so animations and sprites that
+ * Draws this bird with its clothes. The textures stay the same, so animations and sprites that
  * use them change along.
  */
 export async function dressBird(
   textures: Phaser.Textures.TextureManager,
-  outfit: Outfit,
+  look: BirdLook,
 ): Promise<void> {
   const turn = ++latest;
   const pictures = await Promise.all(
-    BIRD_POSES.map(async (pose) => ({ pose, image: await loadImage(birdPicture(pose, outfit)) })),
+    BIRD_POSES.map(async (pose) => ({ pose, image: await loadImage(birdPicture(pose, look)) })),
   );
   if (turn !== latest) return;
   for (const { pose, image } of pictures) {

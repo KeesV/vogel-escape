@@ -1,6 +1,6 @@
 import { ENERGY, HIT_PROTECTION_SECONDS, MAX_LIVES, SUPERPOWER_SECONDS } from './balance';
 
-export type Activity = 'fly' | 'perch' | 'bed';
+export type Activity = 'fly' | 'perch' | 'bed' | 'swim';
 
 /** Energy and lives of the bird. */
 export class Vitals {
@@ -36,7 +36,7 @@ export class Vitals {
     if (this.dead) return 0;
     this.protection = Math.max(0, this.protection - dt);
 
-    if (activity === 'bed') {
+    if (activity === 'bed' || activity === 'swim') {
       this.gain(ENERGY.bedGainPerSecond * dt, ENERGY.max);
     } else if (activity === 'perch') {
       this.gain(ENERGY.perchGainPerSecond * dt, ENERGY.perchLimit);

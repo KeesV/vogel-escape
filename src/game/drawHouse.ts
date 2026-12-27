@@ -25,6 +25,8 @@ export const DEPTH = {
   flame: 5.5,
   cat: 6,
   bird: 7,
+  /** In front of a swimming bird. */
+  water: 7.5,
   effect: 8,
   dark: 9,
   wall: 10,
@@ -122,12 +124,25 @@ export function drawRooms(scene: Phaser.Scene, house: House): void {
   for (const { to, opening } of house.doors) {
     if (to !== null) paper.fillRect(opening.x, opening.y, opening.w, opening.h);
   }
+  for (const { opening } of house.gaps) drawGap(scene, opening);
   const walls = scene.add.graphics().setDepth(DEPTH.wall);
   const segments = wallSegments(house);
   walls.lineStyle(6, OUTLINE);
   for (const s of segments) walls.strokeRect(s.x, s.y, s.w, s.h);
   walls.fillStyle(0xc98f5e);
   for (const s of segments) walls.fillRect(s.x, s.y, s.w, s.h);
+}
+
+/** A mouse hole through the wall, with a frame that is visible from both rooms. */
+function drawGap(scene: Phaser.Scene, { x, y, w, h }: Rect): void {
+  const g = scene.add.graphics().setDepth(DEPTH.wall + 0.5);
+  g.fillStyle(0x4b2f1d).fillRect(x, y, w, h);
+  g.fillStyle(0xf4d58a).fillRect(x - 7, y - 9, w + 14, 9);
+  g.fillRect(x - 7, y - 9, 8, h + 9).fillRect(x + w - 1, y - 9, 8, h + 9);
+  g.lineStyle(3, OUTLINE)
+    .strokeRect(x - 7, y - 9, 8, h + 9)
+    .strokeRect(x + w - 1, y - 9, 8, h + 9);
+  g.strokeRect(x - 7, y - 9, w + 14, 9);
 }
 
 function drawWallpaper(scene: Phaser.Scene, g: Phaser.GameObjects.Graphics, room: Room): void {

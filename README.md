@@ -3,8 +3,8 @@
 Een spel van **Lucas** (idee en gameplay) en **Kees** (techniek). Je bent een mus die iets lekkers rook,
 naar binnen vloog en nu vastzit. Verzamel zaadjes, koop kamers en ontsnap door de grote deur!
 
-Dit is **versie 4**: een reis langs twaalf huizen die steeds groter en moeilijker worden, met voor elk
-huis een filmpje en na elk huis een shop vol kleren. Het hele plan staat in
+Dit is **versie 5**: een reis langs twaalf huizen die steeds groter en moeilijker worden, met voor elk
+huis een filmpje en na elk huis een shop vol kleren en vogels. Het hele plan staat in
 [GAME_DESIGN.md](GAME_DESIGN.md), en wat we wanneer bouwen in [ROADMAP.md](ROADMAP.md).
 
 ## Spelen
@@ -37,7 +37,7 @@ npm run build
 De eerste keer heeft `test:e2e` een browser nodig: `npx playwright install chromium`.
 
 - `src/core`: alle spelregels, zonder Phaser. De getallen om mee te spelen staan in `balance.ts`.
-  Prijzen en krachten van de kleren staan in `clothes.ts`.
+  Prijzen en krachten staan in `clothes.ts` (kleren) en `birds.ts` (vogels).
 - `src/game`: Phaser-laag voor tekenen, besturing, botsingen en geluid. De tekeningen van de kleren staan in
   `birdArt.ts`; ze worden op vaste plekken in `public/assets/bird/*.svg` gezet.
 - `src/ui`: levens, energie en menu's in gewone HTML.

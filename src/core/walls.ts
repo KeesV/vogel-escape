@@ -23,9 +23,11 @@ export function wallSegments(house: House): Rect[] {
     }
   }
 
-  return house.doors
-    .filter((door) => door.to !== null)
-    .reduce((parts, door) => parts.flatMap((wall) => cutOut(wall, door.opening)), walls);
+  const holes = [...house.doors.filter((door) => door.to !== null), ...house.gaps];
+  return holes.reduce(
+    (parts, { opening }) => parts.flatMap((wall) => cutOut(wall, opening)),
+    walls,
+  );
 }
 
 function cutOut(wall: Rect, hole: Rect): Rect[] {
