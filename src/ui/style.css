@@ -33,6 +33,11 @@ body,
   touch-action: none;
 }
 
+/* Zoomed in after all: let the player pinch to zoom out. */
+.zoomed * {
+  touch-action: auto !important;
+}
+
 #game,
 #hud,
 #film,
@@ -624,6 +629,8 @@ kbd {
   place-items: center;
   padding: 16px;
   overflow: auto;
+  /* Needed on everything that scrolls: Safari does not take this over from #app. */
+  touch-action: pan-y;
   background: rgb(30 60 80 / 45%);
 }
 

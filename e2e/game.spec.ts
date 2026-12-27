@@ -338,6 +338,28 @@ test('pausing stops time', async ({ page }) => {
   await expect.poll(async () => (await birdPosition(page))!.y).not.toBe(before!.y);
 });
 
+test('two thumbs never zoom the page', async ({ page }) => {
+  await startGame(page);
+  // Safari does not apply `touch-action` of the page inside parts that scroll themselves.
+  const zoomable = await page.evaluate(() =>
+    [...document.querySelectorAll('body, body *')]
+      .filter((element) => {
+        const { overflowY, touchAction } = getComputedStyle(element);
+        const scrolls = overflowY === 'auto' || overflowY === 'scroll';
+        return scrolls && !['none', 'pan-y'].includes(touchAction);
+      })
+      .map((element) => element.id || element.tagName),
+  );
+  expect(zoomable).toEqual([]);
+
+  const isBlocked = await page.evaluate(() => {
+    const pinch = new Event('gesturestart', { bubbles: true, cancelable: true });
+    document.querySelector('#panel')!.dispatchEvent(pinch);
+    return pinch.defaultPrevented;
+  });
+  expect(isBlocked).toBe(true);
+});
+
 test.describe('on a large iPad', () => {
   test.use({ viewport: { width: 1366, height: 1024 }, deviceScaleFactor: 2, hasTouch: true });
 

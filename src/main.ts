@@ -27,6 +27,7 @@ import { Film } from './ui/film';
 import { find, Hud } from './ui/hud';
 import { Panel } from './ui/panel';
 import { Shop } from './ui/shop';
+import { keepPageUnzoomed } from './ui/zoom';
 
 const debug = new URLSearchParams(location.search);
 const hud = new Hud();
@@ -38,6 +39,7 @@ const muteButton = find<HTMLButtonElement>('#mute');
 const pauseButton = find<HTMLButtonElement>('#pause');
 const store = browserStore();
 let paused = false;
+keepPageUnzoomed();
 
 /** Seconds at which things happen in every film; see film/build_film.py. */
 const FILM = { spot: 2.25, dart: 3.5, slam: 4.04, stuck: 5.12 };
@@ -63,18 +65,26 @@ class BootScene extends Phaser.Scene {
   }
 }
 
+/** Unlike `innerWidth`, this stays the same when the page is zoomed. */
+function pageSize() {
+  const { clientWidth, clientHeight } = document.documentElement;
+  return { width: clientWidth, height: clientHeight };
+}
+
 /** Sharp on small screens, but limited on big ones: Safari reloads a page that uses much memory. */
 const MAX_PIXELS = 2_500_000;
 function pixelRatio(): number {
-  const limit = Math.sqrt(MAX_PIXELS / (window.innerWidth * window.innerHeight));
+  const { width, height } = pageSize();
+  const limit = Math.sqrt(MAX_PIXELS / (width * height));
   return Math.max(1, Math.min(window.devicePixelRatio || 1, 2, limit));
 }
 
 function canvasSize() {
   const ratio = pixelRatio();
+  const { width, height } = pageSize();
   return {
-    width: Math.round(window.innerWidth * ratio),
-    height: Math.round(window.innerHeight * ratio),
+    width: Math.round(width * ratio),
+    height: Math.round(height * ratio),
     zoom: 1 / ratio,
   };
 }
