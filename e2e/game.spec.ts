@@ -40,8 +40,20 @@ async function sitAtDoor(page: Page, doorId: string): Promise<void> {
     run.wallet = 50;
     bird.body!.reset(ledge.x + ledge.w / 2, ledge.y - 40);
   }, doorId);
+  await passTime(page, 1);
   await expect(page.locator('#hint')).toHaveClass(/show/);
 }
+
+/**
+ * Lets the house run ahead without drawing it. Computers without a graphics card, like those of
+ * GitHub, only draw a few frames per second, so waiting for the clock takes too long there.
+ */
+const passTime = (page: Page, seconds: number) =>
+  page.evaluate((duration) => {
+    const { sys, time } = window.vogelEscape.scene.getScene<HouseScene>('house');
+    const step = 1000 / 60;
+    for (let t = 0; t < duration * 1000; t += step) sys.step(time.now + step, step);
+  }, seconds);
 
 const doorIsOpen = (page: Page, doorId: string) =>
   page.evaluate((id) => {
@@ -53,7 +65,8 @@ const doorIsOpen = (page: Page, doorId: string) =>
 async function escape(page: Page): Promise<number> {
   await sitAtDoor(page, 'exit');
   await page.keyboard.down('e');
-  await expect.poll(() => doorIsOpen(page, 'exit')).toBe(true);
+  await passTime(page, 6);
+  expect(await doorIsOpen(page, 'exit')).toBe(true);
   await page.keyboard.up('e');
   return page.evaluate(() => {
     const { run, bird } = window.vogelEscape.scene.getScene<HouseScene>('house');
@@ -82,7 +95,8 @@ test('holding E pays for a door and opens it', async ({ page }) => {
   await startGame(page);
   await sitAtDoor(page, 'door-1');
   await page.keyboard.down('e');
-  await expect.poll(() => doorIsOpen(page, 'door-1')).toBe(true);
+  await passTime(page, 3);
+  expect(await doorIsOpen(page, 'door-1')).toBe(true);
   await page.keyboard.up('e');
 });
 
@@ -195,7 +209,13 @@ test('two pecks beat the cat, and then it is harmless', async ({ page }) => {
 
   await peck();
   await expect.poll(lives).toEqual({ cat: 1, harmless: true, bird: 3 });
-  await expect.poll(async () => (await lives()).harmless).toBe(false);
+  // High up, where the cat cannot reach it when it is no longer dizzy.
+  await page.evaluate(() => {
+    const { bird, cats } = window.vogelEscape.scene.getScene<HouseScene>('house');
+    bird.body!.reset(cats[0]!.x, cats[0]!.hitBox.y - 280);
+  });
+  await passTime(page, 1.6);
+  expect((await lives()).harmless).toBe(false);
   await peck();
   await expect.poll(lives).toEqual({ cat: 0, harmless: true, bird: 3 });
   await expect(page.getByText('de kat is verslagen! Je krijgt 2 zaadjes')).toBeVisible();
@@ -204,21 +224,22 @@ test('two pecks beat the cat, and then it is harmless', async ({ page }) => {
     const { bird, cats } = window.vogelEscape.scene.getScene<HouseScene>('house');
     bird.body!.reset(cats[0]!.x, cats[0]!.hitBox.y + 40);
   });
-  await page.waitForTimeout(600);
+  await passTime(page, 1);
   expect((await lives()).bird).toBe(3);
 });
 
 test('flames burn the bird, but not with oven mitts', async ({ page }) => {
   /** Keeps the bird above the stove for more than one round of the fire. */
   const hangAboveStove = () =>
-    page.evaluate(async () => {
-      const { bird, fires, vitals, run } = window.vogelEscape.scene.getScene<HouseScene>('house');
+    page.evaluate(() => {
+      const { bird, fires, vitals, run, sys, time } =
+        window.vogelEscape.scene.getScene<HouseScene>('house');
       const { room } = fires[0]!;
       const stove = room.furniture.find((f) => f.kind === 'stove')!;
-      const start = performance.now();
-      while (performance.now() - start < 8000 && vitals.lives === 3) {
+      const step = 1000 / 60;
+      for (let t = 0; t < 8000 && vitals.lives === 3; t += step) {
         bird.body!.reset(stove.x + 75, stove.y - 40);
-        await new Promise((resolve) => setTimeout(resolve, 30));
+        sys.step(time.now + step, step);
       }
       return { lives: vitals.lives, level: run.house.level };
     });
