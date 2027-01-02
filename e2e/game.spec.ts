@@ -429,6 +429,91 @@ test('without lives the same house starts again with only the savings', async ({
   expect(seed).toBe(7);
 });
 
+test('players switch halfway and each go on with their own game', async ({ page }) => {
+  await startGame(page, 3);
+  await page.evaluate(() => {
+    const { run, bird } = window.vogelEscape.scene.getScene<HouseScene>('house');
+    run.wallet = 33;
+    const { x, y, w, h } = run.house.rooms[0]!.rect;
+    bird.body!.reset(x + w / 2, y + h / 2);
+  });
+  await page.getByRole('button', { name: 'Pauze' }).click();
+  await page.getByRole('button', { name: 'Andere speler' }).click();
+  await expect(
+    page.getByRole('button', { name: /^Pip 33 zaadjes 2\/\d+ huizen voltooid/ }),
+  ).toBeVisible();
+
+  // Going back leads to the same pause, and the pause keys do nothing behind this screen.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#players')).toBeVisible();
+  await page.getByRole('button', { name: 'Terug' }).click();
+  await page.getByRole('button', { name: 'Verder spelen' }).click();
+  await page.getByRole('button', { name: 'Pauze' }).click();
+  const left = await page.evaluate(
+    () => window.vogelEscape.scene.getScene<HouseScene>('house').run.progress,
+  );
+
+  await page.getByRole('button', { name: 'Andere speler' }).click();
+  await page.getByRole('button', { name: 'Nieuw spel' }).click();
+  await page.getByLabel('Hoe heet jouw vogel?').fill('pip');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('heading', { name: 'Nieuw spel' })).toBeVisible();
+  await page.getByLabel('Hoe heet jouw vogel?').fill('Tweety');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await expect(page.locator('#hud')).toBeVisible();
+  await expect.poll(() => birdPosition(page)).not.toBeNull();
+  await expect(page.locator('#seeds b')).toHaveText('5');
+
+  await page.getByRole('button', { name: 'Pauze' }).click();
+  await page.getByRole('button', { name: 'Andere speler' }).click();
+  await page.getByRole('button', { name: `Pip ${left.wallet} zaadjes` }).click();
+  await expect(page.getByText('Welkom terug!')).toBeVisible();
+  await expect.poll(() => birdPosition(page)).not.toBeNull();
+  const back = await page.evaluate(
+    () => window.vogelEscape.scene.getScene<HouseScene>('house').run.progress,
+  );
+  expect(back).toEqual(left);
+});
+
+test('a removed game stays away, also when it was being played', async ({ page }) => {
+  await page.goto('/?debug&seed=7&level=2&shop&savings=12');
+  const add = async (name: string) => {
+    await page.getByLabel('Hoe heet jouw vogel?').fill(name);
+    await page.getByRole('button', { name: 'Start' }).click();
+    await expect(page.locator('#shop')).toBeVisible();
+  };
+  await add('Pip');
+  await page.getByRole('button', { name: 'Hoedje' }).click();
+  await page.getByRole('button', { name: 'Koop voor 5 zaadjes' }).click();
+  await page.getByRole('button', { name: 'Andere speler' }).click();
+  await page.getByRole('button', { name: 'Nieuw spel' }).click();
+  await add('Tweety');
+  await page.getByRole('button', { name: 'Vlieg naar huis 2' }).click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await expect.poll(() => birdPosition(page)).not.toBeNull();
+
+  await page.getByRole('button', { name: 'Pauze' }).click();
+  await page.getByRole('button', { name: 'Andere speler' }).click();
+  await page.getByRole('button', { name: 'Tweety verwijderen' }).click();
+  await page.getByRole('button', { name: 'Nee, bewaren' }).click();
+  await page.getByRole('button', { name: 'Tweety verwijderen' }).click();
+  await page.getByRole('button', { name: 'Ja, verwijderen' }).click();
+  await expect(page.locator('#players-list li')).toHaveCount(1);
+  await page.waitForTimeout(1200);
+  await page.getByRole('button', { name: 'Terug' }).click();
+  await page.getByRole('button', { name: 'Speel verder als Pip' }).click();
+  await expect(page.locator('#shop-purse b')).toHaveText('7');
+  await expect(page.getByRole('button', { name: 'Hoedje Aan' })).toBeVisible();
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Andere speler' }).click();
+  await expect(page.locator('#players-list li')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Pip verwijderen' }).click();
+  await page.getByRole('button', { name: 'Ja, verwijderen' }).click();
+  await expect(page.getByLabel('Hoe heet jouw vogel?')).toBeVisible();
+});
+
 test('pausing stops time', async ({ page }) => {
   await startGame(page);
   await page.getByRole('button', { name: 'Pauze' }).click();

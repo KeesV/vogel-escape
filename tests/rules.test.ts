@@ -18,13 +18,10 @@ import {
   currentLevel,
   escaped,
   hasEscapedAll,
-  load,
   newGame,
-  save,
-  SAVE_KEY,
   SAVE_VERSION,
-  type Store,
 } from '../src/core/saveGame';
+import { load, OLD_SAVE_KEY, save, type Store } from '../src/core/players';
 import type { Visit } from '../src/core/visit';
 import { Vitals } from '../src/core/vitals';
 
@@ -222,7 +219,7 @@ describe('heatAt', () => {
 
 describe('SaveGame', () => {
   function memoryStore(initial?: string): Store {
-    const data = new Map(initial === undefined ? [] : [[SAVE_KEY, initial]]);
+    const data = new Map(initial === undefined ? [] : [[OLD_SAVE_KEY, initial]]);
     return {
       getItem: (key) => data.get(key) ?? null,
       setItem: (key, value) => void data.set(key, value),

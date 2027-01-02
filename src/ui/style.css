@@ -42,6 +42,7 @@ body,
 #hud,
 #film,
 #shop,
+#players,
 #panel {
   position: absolute;
   inset: 0;
@@ -397,6 +398,12 @@ kbd {
   border-radius: 14px;
 }
 
+#shop-players {
+  margin-left: auto;
+  margin-right: 10px;
+  padding: 7px 14px;
+}
+
 .shop-card h1 {
   font-size: 30px;
 }
@@ -693,6 +700,7 @@ kbd {
 
 /* --- Menus --- */
 
+#players,
 #panel {
   display: grid;
   place-items: center;
@@ -769,9 +777,98 @@ input {
   font-size: 20px;
 }
 
-#panel-buttons button.quiet {
+#panel-buttons button.quiet,
+#players button.quiet {
   color: var(--ink);
   background: transparent;
+}
+
+#players .card {
+  width: min(600px, 100%);
+}
+
+#players-list {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+#players-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.player {
+  display: grid;
+  grid-template-columns: 72px 1fr auto;
+  column-gap: 12px;
+  align-items: center;
+  padding: 6px 14px 6px 8px;
+  text-align: left;
+  color: var(--ink);
+  background: #fff;
+}
+
+.player:hover {
+  background: #fff;
+}
+
+/* Whoever plays now. */
+.player[aria-current] {
+  background: #fff0b8;
+}
+
+.player img {
+  grid-row: span 3;
+  width: 72px;
+}
+
+.player b {
+  font-size: 22px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.player small {
+  padding-left: 20px;
+  font-size: 16px;
+  background: url('/assets/items/seed.svg') left center / 15px 18px no-repeat;
+}
+
+.player span {
+  grid-column: 2 / -1;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.player i {
+  grid-column: 2 / -1;
+  height: 10px;
+  margin-top: 3px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: linear-gradient(#5fbf5a 0 0) left / calc(var(--done) * 100%) 100% no-repeat #e5ddc9;
+}
+
+#players-list .quiet {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 15px;
+}
+
+.players-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.players-buttons button {
+  font-size: 20px;
 }
 
 #help {
@@ -816,6 +913,33 @@ input {
 }
 
 @media (max-width: 560px) {
+  #players .card {
+    padding: 16px 12px;
+  }
+
+  #players-list li {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  #players-list .quiet {
+    justify-self: end;
+  }
+
+  #shop-players {
+    padding: 5px 8px;
+    font-size: 14px;
+  }
+
+  .shop-card header {
+    padding: 10px;
+  }
+
+  .shop-card h1 {
+    padding: 2px 8px;
+    font-size: 24px;
+  }
+
   .stats {
     max-width: calc(100% - 130px);
   }

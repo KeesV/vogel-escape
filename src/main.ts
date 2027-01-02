@@ -9,12 +9,10 @@ import {
   currentLevel,
   escaped,
   hasEscapedAll,
-  load,
   newGame,
-  save,
   type SaveGame,
-  type Store,
 } from './core/saveGame';
+import { allGames, isNameTaken, load, remove, save, type Store } from './core/players';
 import { treatOf } from './core/treats';
 import { openPresent } from './core/wardrobe';
 import { createAnimations, loadAssets } from './game/assets';
@@ -26,6 +24,7 @@ import { HouseScene, type HouseSceneData } from './game/HouseScene';
 import { Film } from './ui/film';
 import { find, Hud } from './ui/hud';
 import { Panel } from './ui/panel';
+import { Players } from './ui/players';
 import { Shop } from './ui/shop';
 import { keepPageUnzoomed } from './ui/zoom';
 
@@ -34,6 +33,7 @@ const hud = new Hud();
 const panel = new Panel();
 const film = new Film();
 const shop = new Shop();
+const players = new Players();
 const controls = new Controls(find('#app'));
 const muteButton = find<HTMLButtonElement>('#mute');
 const pauseButton = find<HTMLButtonElement>('#pause');
@@ -49,7 +49,11 @@ function browserStore(): Store {
   try {
     return window.localStorage;
   } catch {
-    return { getItem: () => null, setItem: () => undefined };
+    const memory = new Map<string, string>();
+    return {
+      getItem: (key) => memory.get(key) ?? null,
+      setItem: (key, value) => void memory.set(key, value),
+    };
   }
 }
 
@@ -162,20 +166,81 @@ function showTitle(audio: GameAudio): void {
   const text = visit
     ? `${saved.birdName} is midden in ${house}, met ${visit.wallet} zaadjes.`
     : `${saved.birdName} is ${saved.atShop ? 'in de shop' : `bij ${house}`} en heeft ${saved.savings} zaadjes in de spaarpot.`;
-  const goOn = () => (saved.atShop ? openShop(saved, audio) : void enterHouse(saved, audio));
   panel.show({
     bird: portrait('up', saved),
     title: 'Vogel Escape',
     text,
     help: true,
     buttons: [
-      { text: `Speel verder als ${saved.birdName}`, onClick: goOn },
-      { text: 'Nieuw spel', quiet: true, onClick: () => askName(audio) },
+      { text: `Speel verder als ${saved.birdName}`, onClick: () => goOn(saved, audio) },
+      playersButton(audio, () => showTitle(audio)),
     ],
   });
 }
 
-function askName(audio: GameAudio): void {
+/** Goes on where this player was, whatever was on the screen before. */
+function goOn(saved: SaveGame, audio: GameAudio): void {
+  game.sound.resumeAll();
+  leaveHouse(audio);
+  prepareFilm(saved);
+  if (saved.atShop) openShop(saved, audio);
+  else void enterHouse(saved, audio);
+}
+
+function playersButton(audio: GameAudio, back: () => void) {
+  return { text: 'Andere speler', quiet: true, onClick: () => showPlayers(audio, back) };
+}
+
+/** Lets somebody else play. `back` shows the screen from before again. */
+function showPlayers(audio: GameAudio, back: () => void): void {
+  // The house keeps waiting, but the pause keys belong to the card that is hidden now.
+  paused = false;
+  controls.enabled = false;
+  panel.hide();
+  const active = load(store)?.birdName ?? null;
+  const close = (next: () => void) => () => {
+    players.hide();
+    next();
+  };
+  const again = () => showPlayers(audio, back);
+  players.show({
+    games: allGames(store),
+    active,
+    picture: (saved) => portrait('sit', saved),
+    onPlay: (saved) => close(() => goOn(saved, audio))(),
+    onNew: close(() => askName(audio, again)),
+    onBack: close(back),
+    onRemove: (saved) =>
+      close(() =>
+        confirmRemove(saved, again, () => {
+          remove(store, saved.birdName);
+          if (allGames(store).length === 0) {
+            game.sound.resumeAll();
+            showTitle(audio);
+          } else if (saved.birdName === active) {
+            // There is nothing left to go back to, and nothing may save this game again.
+            game.sound.resumeAll();
+            leaveHouse(audio);
+            showPlayers(audio, () => showTitle(audio));
+          } else again();
+        }),
+      )(),
+  });
+}
+
+function confirmRemove(saved: SaveGame, onKeep: () => void, onRemove: () => void): void {
+  panel.show({
+    bird: portrait('ouch', saved),
+    title: `${saved.birdName} verwijderen?`,
+    text: `Alle huizen, zaadjes, kleren en vogels van ${saved.birdName} zijn dan voor altijd weg.`,
+    buttons: [
+      { text: 'Nee, bewaren', onClick: onKeep },
+      { text: 'Ja, verwijderen', quiet: true, onClick: onRemove },
+    ],
+  });
+}
+
+function askName(audio: GameAudio, back?: () => void): void {
   const fresh = newGame('', randomSeed());
   if (debug.has('debug')) {
     fresh.completed = Math.max(0, Number(debug.get('level') ?? 1) - 1);
@@ -185,17 +250,19 @@ function askName(audio: GameAudio): void {
   prepareFilm(fresh);
   panel.show({
     bird: portrait('up', fresh),
-    title: 'Vogel Escape',
+    title: back ? 'Nieuw spel' : 'Vogel Escape',
     text: 'Help een nieuwsgierige vogel ontsnappen uit huizen vol zaadjes, verrassingen en katten!',
     help: true,
     onName: (name) => {
-      if (!cleanName(name)) return false;
-      const named = { ...fresh, birdName: cleanName(name) };
+      const birdName = cleanName(name);
+      if (!birdName) return 'Typ eerst een naam voor je vogel.';
+      if (isNameTaken(store, birdName)) return `${birdName} bestaat al. Kies een andere naam.`;
+      const named = { ...fresh, birdName };
       save(store, named);
-      if (named.atShop) openShop(named, audio);
-      else void enterHouse(named, audio);
-      return true;
+      goOn(named, audio);
+      return null;
     },
+    buttons: back && [{ text: 'Terug', quiet: true, onClick: back }],
   });
 }
 
@@ -233,6 +300,7 @@ function openShop(current: SaveGame, audio: GameAudio, isWardrobe = false): void
     play: (sound, volume) => audio.play(sound, volume),
     onChange: (changed) => save(store, changed),
     onLeave: (changed) => void enterHouse(changed, audio),
+    onPlayers: (changed) => showPlayers(audio, () => openShop(changed, audio, isWardrobe)),
   });
 }
 
@@ -275,7 +343,7 @@ async function play(start: SaveGame, audio: GameAudio): Promise<void> {
       save(store, current);
     },
     onDead: () => showDead(current, audio),
-    onEscaped: (seeds) => showEscaped(current, seeds, audio),
+    onEscaped: (seeds) => finishHouse(current, seeds, audio),
   };
   game.scene.stop('house');
   game.scene.start('house', data);
@@ -287,10 +355,14 @@ async function play(start: SaveGame, audio: GameAudio): Promise<void> {
 }
 
 function pause(audio: GameAudio): void {
-  paused = true;
-  controls.enabled = false;
   game.scene.pause('house');
   game.sound.pauseAll();
+  showPause(audio);
+}
+
+function showPause(audio: GameAudio): void {
+  paused = true;
+  controls.enabled = false;
   panel.show({
     bird: birdPicture('sit', load(store) ?? newGame('', 0)),
     title: 'Pauze',
@@ -298,6 +370,7 @@ function pause(audio: GameAudio): void {
     help: true,
     buttons: [
       { text: 'Verder spelen', onClick: resume },
+      playersButton(audio, () => showPause(audio)),
       {
         text: 'Stoppen',
         quiet: true,
@@ -330,33 +403,40 @@ function showDead(current: SaveGame, audio: GameAudio): void {
       ...(hasChoice
         ? [{ text: 'Eerst omkleden', quiet: true, onClick: () => openShop(current, audio, true) }]
         : []),
+      playersButton(audio, () => showDead(current, audio)),
     ],
   });
 }
 
-function showEscaped(current: SaveGame, seeds: number, audio: GameAudio): void {
-  controls.enabled = false;
+function finishHouse(current: SaveGame, seeds: number, audio: GameAudio): void {
   const next = escaped(current, seeds);
   save(store, next);
   prepareFilm(next);
+  showEscaped(next, audio);
+}
+
+function showEscaped(next: SaveGame, audio: GameAudio): void {
+  controls.enabled = false;
+  const seeds = next.savings;
   const level = currentLevel(next);
   const saved = `Je hebt nog ${seeds} zaadjes in je spaarpot.`;
   const toShop = { text: 'Naar de shop', onClick: () => openShop(next, audio) };
+  const other = playersButton(audio, () => showEscaped(next, audio));
   const stop = { text: 'Stoppen', quiet: true, onClick: () => showTitle(audio) };
   if (hasEscapedAll(next)) {
     panel.show({
       bird: portrait('up', next),
       title: 'Alle huizen gehaald!',
       text: `Wat knap! ${saved} Er komen nog meer huizen. Tot die tijd kun je in huis ${level} zaadjes sparen.`,
-      buttons: [toShop, stop],
+      buttons: [toShop, other, stop],
     });
     return;
   }
   panel.show({
     bird: portrait('up', next),
-    title: `${current.birdName} is ontsnapt!`,
+    title: `${next.birdName} is ontsnapt!`,
     text: `Goed gedaan! ${saved} Maar mmm, wat ruikt daar zo lekker? Het lijkt wel ${treatOf(level, next.seed).text}!`,
-    buttons: [toShop, stop],
+    buttons: [toShop, other, stop],
   });
 }
 

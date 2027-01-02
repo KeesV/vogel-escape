@@ -13,8 +13,8 @@ interface PanelOptions {
   text: string;
   buttons?: PanelButton[];
   help?: boolean;
-  /** Asks for a name; return false when it is not usable. */
-  onName?(name: string): boolean;
+  /** Asks for a name; returns what is wrong with it, or null when it is fine. */
+  onName?(name: string): string | null;
 }
 
 /** The one card used for the title, pause, game over and escape screens. */
@@ -42,10 +42,12 @@ export class Panel {
     this.input.oninput = () => this.input.setCustomValidity('');
     this.form.onsubmit = (event) => {
       event.preventDefault();
-      if (onName?.(this.input.value)) return;
-      this.input.setCustomValidity('Typ eerst een naam voor je vogel.');
+      const problem = onName?.(this.input.value);
+      if (!problem) return;
+      this.input.setCustomValidity(problem);
       this.input.reportValidity();
     };
+    this.input.value = '';
     if (onName) this.input.focus();
     else this.buttons.querySelector('button')?.focus();
   }

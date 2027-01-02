@@ -3,7 +3,6 @@ import { isBirdId, type BirdId } from './birds';
 import { clothing, isClothingId, type ClothingId, type Outfit, type Slot } from './clothes';
 import { isVisit, type Visit } from './visit';
 
-export const SAVE_KEY = 'vogel-escape-save';
 export const SAVE_VERSION = 5;
 export const MAX_NAME_LENGTH = 14;
 
@@ -31,8 +30,6 @@ export interface SaveGame {
   /** How far the bird is in this house, or null when it still has to start there. */
   visit: Visit | null;
 }
-
-export type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
 export function cleanName(name: string): string {
   return [...name.replace(/\s+/g, ' ').trim()].slice(0, MAX_NAME_LENGTH).join('').trim();
@@ -79,23 +76,10 @@ export function escaped(game: SaveGame, savings: number): SaveGame {
   };
 }
 
-/** Saving can fail, for example in private mode; the game stays playable then. */
-export function save(store: Store, game: SaveGame): boolean {
-  try {
-    store.setItem(SAVE_KEY, JSON.stringify(game));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function load(store: Store): SaveGame | null {
-  try {
-    const data = migrate(JSON.parse(store.getItem(SAVE_KEY) ?? 'null'));
-    return isSaveGame(data) ? { ...data, ...knownThings(data) } : null;
-  } catch {
-    return null;
-  }
+/** Understands what an earlier or this version of the game saved; null when it is unusable. */
+export function readGame(saved: unknown): SaveGame | null {
+  const data = migrate(saved);
+  return isSaveGame(data) ? { ...data, ...knownThings(data) } : null;
 }
 
 /** Makes saves of older versions of the game complete. */

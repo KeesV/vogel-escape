@@ -98,6 +98,8 @@ andere vogel kiezen die je al hebt.
 **Zo is het geworden:** een speaker maakt ringen van geluid met openingen erin, waar je doorheen vliegt.
 Lenen is voor extra kamers en voor spullen in de shop. De adelaar verslaat een kat nu in één keer.
 
+**Later toegevoegd:** meer spelers op één apparaat, elk met een eigen spel.
+
 ## 👉 Versie 7: Pats!
 
 - Levels 21 tot en met 29, met alle gevaren door elkaar.

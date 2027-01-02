@@ -17,6 +17,13 @@ Bedacht door **Lucas** (gameplay & idee) en **Kees** (techniek), samen met **de 
 - De game heet **Vogel Escape**.
 - Bij het begin van een nieuw spel **typt de speler zelf de naam van de vogel** in. Die naam wordt in het spel gebruikt (bijv. "*Pip is moe!*").
 
+### Meer spelers op één apparaat
+
+- Iedere speler heeft een eigen spel met eigen huizen, zaadjes, kleren, vogels en lening. De **naam van de vogel** is de naam van het spel, dus elke naam kan maar één keer. Hoofdletters maken geen verschil.
+- De knop **Andere speler** staat op het beginscherm, bij pauze, in de shop, na doodgaan en na ontsnappen.
+- Op het spelersscherm zie je per speler de vogel, de zaadjes en hoeveel huizen voltooid zijn (bijvoorbeeld 12/20). Tik op een speler en je gaat verder waar die was, ook midden in een huis.
+- Je kunt er een **nieuw spel** beginnen en een spel **verwijderen**. Verwijderen vraagt eerst of je het zeker weet.
+
 ## 3. Beeld & besturing
 
 - **Zijaanzicht** (2D, van opzij).
@@ -201,7 +208,7 @@ Het is **één game die steeds groter wordt**. Elke versie is dezelfde game, maa
 | Platform | **Browser** (laptop, iPad, telefoon) |
 | Framework | **Phaser 3** + **TypeScript** + **Vite** (Arcade physics) |
 | Graphics & geluid | **Gratis asset packs** (bijv. Kenney.nl, CC0; itch.io). Ontbrekende dingen (bijv. kleren, speciale vogels) eventueel zelf maken. |
-| Opslag | **`localStorage`** via een `SaveGame`-laag met **versienummer** (zodat later migratie naar export/import of een backend kan) |
+| Opslag | **`localStorage`**, met de spellen van alle spelers (`players.ts`) en per spel een `SaveGame` met **versienummer** (zodat later migratie naar export/import of een backend kan) |
 | Hosting | **GitHub** repo + **GitHub Pages**, automatisch deployen via **GitHub Actions** bij push naar `main` |
 | CI | lint → test → build → deploy |
 | Kwaliteit | **ESLint** + **Prettier** |

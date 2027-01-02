@@ -85,6 +85,7 @@ interface ShopOptions {
   play(sound: SoundKey, volume?: number): void;
   onChange(game: SaveGame): void;
   onLeave(game: SaveGame): void;
+  onPlayers(game: SaveGame): void;
 }
 
 /** The shop between two houses. Tapping something only tries it on; buying is a second step. */
@@ -96,6 +97,7 @@ export class Shop {
   private readonly text = find('#shop-text');
   private readonly action = find<HTMLButtonElement>('#shop-action');
   private readonly leave = find<HTMLButtonElement>('#shop-leave');
+  private readonly players = find<HTMLButtonElement>('#shop-players');
   private readonly purse = find('#shop-purse b');
   private readonly shelves = find('#shop-shelves');
   private readonly bank = new Bank();
@@ -116,6 +118,10 @@ export class Shop {
       this.root.hidden = true;
       this.leave.blur();
       options.onLeave(this.game);
+    };
+    this.players.onclick = () => {
+      this.root.hidden = true;
+      options.onPlayers(this.game);
     };
     this.action.onclick = () => this.act();
     this.tiles.clear();

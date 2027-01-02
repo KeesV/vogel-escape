@@ -48,6 +48,7 @@
         <div class="shop-card">
           <header>
             <h1 id="shop-title">De shop</h1>
+            <button id="shop-players" type="button">Andere speler</button>
             <div id="shop-purse"><img src="./assets/items/seed.svg" alt="Zaadjes" /><b>0</b></div>
           </header>
           <div class="shop-body">
@@ -71,6 +72,17 @@
                 <button id="bank-action" type="button"></button>
               </section>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="players" aria-labelledby="players-title" hidden>
+        <div class="card">
+          <h1 id="players-title">Wie speelt er?</h1>
+          <ul id="players-list"></ul>
+          <div class="players-buttons">
+            <button id="players-new" type="button">Nieuw spel</button>
+            <button id="players-back" class="quiet" type="button">Terug</button>
           </div>
         </div>
       </section>
